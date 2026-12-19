@@ -576,9 +576,14 @@ let create_custom_buttons = function(frm){
 	let outstanding_amount = flt(frm.doc.outstanding_amount);
 	if(Math.abs(outstanding_amount) > 0.005){
 		//A positive outstanding is received from the customer, a negative one is paid back
+		//Receive Payment takes several Modes of Payment at once, Pay Customer (refund) takes one
 		let label = outstanding_amount > 0 ? __('Receive Payment') : __('Pay Customer');
 		frm.add_custom_button(label, () => {
-			make_payment(frm);
+			if (outstanding_amount > 0) {
+				make_multiple_payment(frm);
+			} else {
+				make_payment(frm);
+			}
 		}, 'Create');
 	}
 	if (frm.doc.sales_order && !frm.doc.sales_invoice) {
@@ -721,6 +726,248 @@ let make_payment = function(frm){
 		}
 	});
 	d.show();
+}
+
+let make_multiple_payment = function(frm){
+	//Read the balance from the server, a payment made after the form loaded is not in frm.doc yet
+	frappe.db.get_value('Jewellery Invoice', frm.doc.name, ['rounded_total', 'grand_total', 'outstanding_amount']).then((r) => {
+		let fresh = r.message || {};
+		let outstanding_amount = flt(fresh.outstanding_amount);
+		if (outstanding_amount !== flt(frm.doc.outstanding_amount)) {
+			frm.reload_doc();
+		}
+		if (outstanding_amount <= 0.005) {
+			frappe.msgprint(__('Nothing is left to pay on this bill.'));
+			return;
+		}
+		frappe.call({
+			method: 'aumms.aumms.doctype.jewellery_invoice.jewellery_invoice.get_payment_modes',
+			args: { jewellery_invoice: frm.doc.name }
+		}).then((res) => {
+			multiple_payment_dialog(frm, flt(fresh.rounded_total || fresh.grand_total), outstanding_amount, res.message || []);
+		});
+	});
+}
+
+let multiple_payment_dialog = function(frm, grand_total, outstanding_amount, modes){
+	//One card per Mode of Payment, the "+ <mode>" buttons add a card, Submit makes one Payment Entry per card
+	let info = {};
+	modes.forEach((mode) => info[mode.name] = mode);
+	let is_cash = (mode) => !info[mode].is_bank;
+	let skip_reference = (mode) => !!info[mode].skip_reference;
+	let currency = frm.doc.currency;
+	let row_id = 0;
+	let rows = {}, buttons = {}, added = new Set();
+
+	let d = new frappe.ui.Dialog({
+		title: __('Receive Payment'),
+		size: 'large',
+		fields: [
+			{
+				label: __('Posting Date'),
+				fieldname: 'posting_date',
+				fieldtype: 'Date',
+				default: frappe.datetime.get_today(),
+				reqd: 1
+			},
+			{
+				fieldname: 'column_break',
+				fieldtype: 'Column Break'
+			},
+			{
+				label: __('Customer'),
+				fieldname: 'customer',
+				fieldtype: 'Data',
+				default: frm.doc.customer_name || frm.doc.customer,
+				read_only: 1
+			},
+			{
+				fieldname: 'section_break',
+				fieldtype: 'Section Break'
+			},
+			{
+				fieldname: 'payments_html',
+				fieldtype: 'HTML'
+			}
+		],
+		primary_action_label: __('Submit Payment'),
+		primary_action(values) {
+			let payments = [];
+			let total = 0;
+			for (let row of Object.values(rows)) {
+				let mode = row.mode;
+				let amount = flt(row.controls.amount.get_value());
+				let reference_no = row.controls.reference_no.get_value();
+				let reference_date = row.controls.reference_date.get_value();
+				if (amount <= 0) {
+					frappe.msgprint(__('Amount must be greater than 0 for {0}', [mode]));
+					return;
+				}
+				if (!is_cash(mode) && !skip_reference(mode) && (!reference_no || !reference_date)) {
+					frappe.msgprint(__('Reference No and Date are required for {0}', [mode]));
+					return;
+				}
+				total += amount;
+				payments.push({
+					mode_of_payment: mode,
+					amount: amount,
+					is_bank: info[mode].is_bank ? 1 : 0,
+					reference_no: is_cash(mode) ? '' : reference_no,
+					reference_date: is_cash(mode) ? '' : (reference_date || values.posting_date)
+				});
+			}
+			if (!payments.length) {
+				frappe.msgprint(__('Add at least one Mode of Payment.'));
+				return;
+			}
+			if (total > outstanding_amount + 0.005) {
+				frappe.msgprint(__('Total payment cannot exceed the Balance to Pay ({0})', [format_currency(outstanding_amount, currency)]));
+				return;
+			}
+			d.disable_primary_action();
+			frappe.call({
+				method: 'aumms.aumms.doctype.jewellery_invoice.jewellery_invoice.create_multiple_payment_entries',
+				args: {
+					jewellery_invoice: frm.doc.name,
+					payments: JSON.stringify(payments),
+					posting_date: values.posting_date
+				},
+				freeze: true,
+				freeze_message: __('Recording payments...')
+			}).then((r) => {
+				d.hide();
+				frappe.msgprint({
+					title: __('Payment Recorded'),
+					indicator: 'green',
+					message: __('Payment Entries created: {0}', [(r.message || []).join(', ')])
+				});
+				frm.reload_doc();
+			}).catch(() => d.enable_primary_action());
+		}
+	});
+
+	//Layout: totals on top, scrolling payment cards, mode buttons at the bottom
+	let $body = d.fields_dict.payments_html.$wrapper;
+	$body.html(`
+		<div class="payment-head" style="display:grid;grid-template-columns:1fr 1fr;gap:15px;padding-bottom:10px;border-bottom:1px solid var(--border-color);margin-bottom:10px;"></div>
+		<div class="payment-scroll" style="max-height:320px;overflow-y:auto;padding:2px 2px 4px;"><div class="payment-rows"></div></div>
+		<div style="padding-top:10px;border-top:1px solid var(--border-color);margin-top:10px;">
+			<div class="text-muted small" style="margin-bottom:6px;">${__('Add a payment mode')}</div>
+			<div class="payment-mode-buttons" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+		</div>`);
+	let $head = $body.find('.payment-head');
+	let $scroll = $body.find('.payment-scroll');
+	let $rows = $body.find('.payment-rows');
+	let $buttons = $body.find('.payment-mode-buttons');
+
+	let grand_total_control = frappe.ui.form.make_control({
+		parent: $head,
+		df: { fieldname: 'grand_total', fieldtype: 'Currency', label: __('Grand Total'), read_only: 1 },
+		render_input: true
+	});
+	grand_total_control.set_value(grand_total);
+	let balance_control = frappe.ui.form.make_control({
+		parent: $head,
+		df: { fieldname: 'balance_to_pay', fieldtype: 'Currency', label: __('Balance to Pay'), read_only: 1 },
+		render_input: true
+	});
+	balance_control.set_value(outstanding_amount);
+	if (outstanding_amount < grand_total - 0.005) {
+		$head.append(`<div style="grid-column:1/-1;font-size:12px;color:var(--text-muted);">
+			${__('Already settled on this bill (old gold or earlier payments): {0}', [format_currency(grand_total - outstanding_amount, currency)])}</div>`);
+	}
+
+	modes.forEach((mode) => {
+		let $button = $(`<button type="button" class="btn btn-default btn-sm payment-mode" data-mode="${frappe.utils.escape_html(mode.name)}">+ ${frappe.utils.escape_html(mode.name)}</button>`);
+		$buttons.append($button);
+		buttons[mode.name] = $button;
+	});
+	let set_button_disabled = (mode, disabled) => {
+		if (buttons[mode]) {
+			buttons[mode].prop('disabled', disabled).css({ opacity: disabled ? 0.4 : 1 });
+		}
+	};
+	let get_paid = () => Object.values(rows).reduce((total, row) => total + flt(row.controls.amount.get_value()), 0);
+	let refresh_balance = () => {
+		let balance = flt(outstanding_amount - get_paid(), 2);
+		balance_control.set_value(balance);
+		modes.forEach((mode) => {
+			if (!added.has(mode.name)) {
+				set_button_disabled(mode.name, balance <= 0);
+			}
+		});
+	};
+	$buttons.on('click', '.payment-mode', function() {
+		if ($(this).prop('disabled')) return;
+		add_payment_row($(this).data('mode'), Math.max(outstanding_amount - get_paid(), 0));
+	});
+
+	let add_payment_row = (mode, amount_to_fill) => {
+		let id = ++row_id;
+		let $card = $(`<div style="border:1px solid var(--border-color);border-radius:var(--border-radius);padding:10px 12px;margin-bottom:8px;position:relative;">
+			<button type="button" class="payment-remove" title="${__('Remove')}" style="position:absolute;top:8px;right:8px;background:#e24c4c22;color:#e24c4c;border:none;border-radius:var(--border-radius);width:22px;height:22px;line-height:1;cursor:pointer;">✕</button>
+			<div class="payment-fields" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-right:26px;"></div></div>`);
+		$rows.append($card);
+		let $fields = $card.find('.payment-fields');
+		let make = (df) => frappe.ui.form.make_control({ parent: $fields, df: df, render_input: true });
+
+		let mode_control = make({ fieldname: 'mode_of_payment', fieldtype: 'Data', label: __('Mode of Payment'), read_only: 1 });
+		mode_control.set_value(mode);
+		let amount = make({
+			fieldname: 'amount',
+			fieldtype: 'Currency',
+			label: __('Amount'),
+			reqd: 1,
+			onchange: () => {
+				let others = Object.entries(rows)
+					.filter(([key]) => Number(key) !== id)
+					.reduce((total, [, row]) => total + flt(row.controls.amount.get_value()), 0);
+				if (others + flt(amount.get_value()) > outstanding_amount + 0.005) {
+					frappe.show_alert({
+						message: __('Total payment cannot exceed the Balance to Pay ({0})', [format_currency(outstanding_amount, currency)]),
+						indicator: 'red'
+					});
+					amount.set_value(Math.max(outstanding_amount - others, 0));
+				}
+				refresh_balance();
+			}
+		});
+		let reference_no = make({
+			fieldname: 'reference_no',
+			fieldtype: 'Data',
+			label: skip_reference(mode) ? __('Reference No (optional)') : __('Reference No')
+		});
+		let reference_date = make({ fieldname: 'reference_date', fieldtype: 'Date', label: __('Reference Date') });
+		reference_date.set_value(frappe.datetime.get_today());
+		[reference_no, reference_date].forEach((control) => {
+			control.df.hidden = is_cash(mode);
+			control.df.reqd = !is_cash(mode) && !skip_reference(mode);
+			control.refresh();
+		});
+
+		rows[id] = { mode: mode, controls: { amount, reference_no, reference_date } };
+		added.add(mode);
+		set_button_disabled(mode, true);
+		$card.find('.payment-remove').on('click', () => {
+			$card.remove();
+			delete rows[id];
+			added.delete(mode);
+			set_button_disabled(mode, false);
+			refresh_balance();
+		});
+		amount.set_value(amount_to_fill);
+		refresh_balance();
+		setTimeout(() => {
+			$scroll.animate({ scrollTop: $scroll.prop('scrollHeight') }, 200, () => amount.$input && amount.$input.trigger('focus'));
+		}, 50);
+	};
+
+	d.show();
+	//The first Cash type mode is filled with the full balance to start with, as it is the most common
+	let cash_mode = modes.find((mode) => mode.type === 'Cash');
+	if (cash_mode) {
+		add_payment_row(cash_mode.name, outstanding_amount);
+	}
 }
 
 let remove_previous_links = function(frm){

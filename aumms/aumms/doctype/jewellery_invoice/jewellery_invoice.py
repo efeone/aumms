@@ -659,6 +659,83 @@ def create_payment_entry(mode_of_payment, amount, docname, posting_date=None, re
 	frappe.msgprint(_('Payment Entry created'), indicator='green', alert=1)
 	return payment_entry_doc.name
 
+# Modes of Payment whose Reference No is optional even though they post to a bank account
+PAYMENT_MODES_WITHOUT_REFERENCE = ['UPI']
+NO_REFERENCE = 'NILL'
+
+@frappe.whitelist()
+def get_payment_modes(jewellery_invoice):
+	'''
+		Method to get the Modes of Payment that can receive a payment for a Jewellery Invoice.
+		Only enabled modes with a Default Account for the invoice's Company are offered.
+		is_bank decides whether the dialog asks for a Reference No and Date.
+	'''
+	company = frappe.db.get_value('Jewellery Invoice', jewellery_invoice, 'company')
+	if not company:
+		frappe.throw(_('Jewellery Invoice `{0}` not found!').format(jewellery_invoice))
+	modes = []
+	for mode in frappe.get_all('Mode of Payment', filters={'enabled': 1}, fields=['name', 'type'], order_by='name'):
+		account = frappe.db.get_value('Mode of Payment Account', {
+			'parent': mode.name,
+			'company': company
+		}, 'default_account')
+		if not account:
+			continue
+		modes.append({
+			'name': mode.name,
+			'type': mode.type,
+			'is_bank': frappe.db.get_value('Account', account, 'account_type') == 'Bank',
+			'skip_reference': mode.name in PAYMENT_MODES_WITHOUT_REFERENCE
+		})
+	return modes
+
+@frappe.whitelist()
+def create_multiple_payment_entries(jewellery_invoice, payments, posting_date=None):
+	'''
+		Method to receive a payment for a Jewellery Invoice in several Modes of Payment at once.
+		One Payment Entry is made per mode through create_payment_entry. All of them are made
+		in one request, so if any of them fails, none is saved.
+	'''
+	if isinstance(payments, str):
+		payments = frappe.parse_json(payments)
+	posting_date = posting_date or nowdate()
+
+	doc = frappe.get_doc('Jewellery Invoice', jewellery_invoice)
+	if doc.docstatus != 1:
+		frappe.throw(_('Jewellery Invoice {0} must be submitted before a payment can be made.').format(jewellery_invoice))
+
+	doc.update_settlement()
+	outstanding_amount = flt(doc.outstanding_amount)
+	tolerance = doc.get_settlement_tolerance()
+	if outstanding_amount <= tolerance:
+		frappe.throw(_('There is nothing left for the customer to pay on {0}.').format(jewellery_invoice))
+
+	payments = [row for row in (payments or []) if row.get('mode_of_payment') and flt(row.get('amount')) > 0]
+	if not payments:
+		frappe.throw(_('Add at least one Mode of Payment with an amount.'))
+
+	modes = [row.get('mode_of_payment') for row in payments]
+	if len(modes) != len(set(modes)):
+		frappe.throw(_('Each Mode of Payment can be used only once.'))
+
+	total = sum(flt(row.get('amount')) for row in payments)
+	if total > outstanding_amount + tolerance:
+		frappe.throw(_('Total payment {0} cannot exceed the balance to pay {1}.').format(
+			frappe.format_value(total, 'Currency'), frappe.format_value(outstanding_amount, 'Currency')))
+
+	payment_entries = []
+	for row in payments:
+		is_bank = cint(row.get('is_bank'))
+		payment_entries.append(create_payment_entry(
+			mode_of_payment=row.get('mode_of_payment'),
+			amount=flt(row.get('amount')),
+			docname=jewellery_invoice,
+			posting_date=posting_date,
+			reference_no=row.get('reference_no') or (NO_REFERENCE if is_bank else None),
+			reference_date=row.get('reference_date') or (posting_date if is_bank else None)
+		))
+	return payment_entries
+
 @frappe.whitelist()
 def create_sales_invoice(source_name, jewellery_invoice, sales_taxes_and_charges_template = None, keep_metal_ledger = 0, update_stock=0, target_doc=None):
 	''' Method to create Sales Invoice from Jewellery Invoice with Sales Order reference '''
