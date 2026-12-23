@@ -23,7 +23,10 @@
   "items",
   "stone_details",
   "discounts",
+  "customer_scheme",
   "discount_amount",
+  "scheme_benefit",
+  "scheme_benefit_details",
   "discount_column_break",
   "section_break_ypbyf",
   "total_old_gold_weight",
@@ -449,9 +452,35 @@
    "label": "Discounts"
   },
   {
+   "fieldname": "customer_scheme",
+   "label": "Redeem Customer Scheme",
+   "fieldtype": "Link",
+   "options": "Customer Scheme",
+   "no_copy": 1,
+   "depends_on": "eval:doc.transaction_type!='Purchase'",
+   "description": "The scheme balance is paid onto this bill on submit, and its benefit is added to the discount."
+  },
+  {
    "fieldname": "discount_amount",
    "fieldtype": "Currency",
    "label": "Discount Amount"
+  },
+  {
+   "fieldname": "scheme_benefit",
+   "label": "Scheme Benefit",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.customer_scheme",
+   "description": "Included in the Discount Amount."
+  },
+  {
+   "fieldname": "scheme_benefit_details",
+   "label": "Scheme Benefit Details",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.customer_scheme"
   },
   {
    "fieldname": "discount_column_break",
@@ -496,7 +525,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-09-18 07:40:37.716292",
+ "modified": "2026-12-23 09:06:17.950257",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Jewellery Invoice",

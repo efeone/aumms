@@ -18,8 +18,12 @@ from frappe.utils import cint, flt, money_in_words, rounded
 class JewelleryInvoice(Document):
 	def validate(self):
 		self.set_item_amounts()
+		# the scheme benefit is taken off the making charge, so it is worked out once the
+		# items are priced and before the taxes are worked out on what is left
+		apply_scheme_benefit(self)
 		self.set_taxes_and_charges()
 		self.set_total_amount()
+		validate_scheme_balance(self)
 
 	def on_submit(self):
 		''' Method to Create Sales Order & Purchase Order and link them with Jewellery Invoice '''
@@ -46,6 +50,8 @@ class JewelleryInvoice(Document):
 		# The Purchase Receipt submit hook creates the Purchase Invoice and writes the link
 		# back to the database, so reload before the totals are read off self.
 		self.reload()
+		# the scheme balance is paid onto the Sales Order raised above
+		redeem_scheme_on_invoice(self)
 		self.update_settlement()
 
 	def validate_common_party_settlement(self, supplier):
@@ -1104,3 +1110,11 @@ def get_scanned_item_details(
 
 
     return result
+
+
+# imported last, Customer Scheme reading the payment helpers above off this module
+from aumms.aumms.doctype.customer_scheme.customer_scheme import (  # noqa: E402
+	apply_scheme_benefit,
+	redeem_scheme_on_invoice,
+	validate_scheme_balance,
+)

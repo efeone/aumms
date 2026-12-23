@@ -31,6 +31,13 @@
   "column_break_due",
   "next_due_date",
   "next_due_amount",
+  "section_break_closure",
+  "redeemed_invoice",
+  "redemption_payment",
+  "benefit_amount",
+  "column_break_closure",
+  "closed_on",
+  "advance_payment",
   "section_break_remarks",
   "remarks"
  ],
@@ -117,7 +124,7 @@
    "fieldname": "status",
    "label": "Status",
    "fieldtype": "Select",
-   "options": "Active\nOverdue\nMatured",
+   "options": "Active\nOverdue\nMatured\nRedeemed\nClosed to Advance",
    "default": "Active",
    "read_only": 1,
    "no_copy": 1,
@@ -226,6 +233,54 @@
    "no_copy": 1
   },
   {
+   "fieldname": "section_break_closure",
+   "fieldtype": "Section Break",
+   "label": "Closure",
+   "depends_on": "eval:doc.redemption_payment || doc.advance_payment"
+  },
+  {
+   "fieldname": "redeemed_invoice",
+   "label": "Redeemed on Invoice",
+   "fieldtype": "Link",
+   "options": "Jewellery Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "redemption_payment",
+   "label": "Redemption Payment",
+   "fieldtype": "Link",
+   "options": "Payment Entry",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "benefit_amount",
+   "label": "Benefit Given",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_closure",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "closed_on",
+   "label": "Closed On",
+   "fieldtype": "Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "advance_payment",
+   "label": "Moved to Advance",
+   "fieldtype": "Link",
+   "options": "Payment Entry",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "section_break_remarks",
    "fieldtype": "Section Break"
   },
@@ -237,7 +292,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-23 09:01:49.434079",
+ "modified": "2026-12-23 09:06:17.950257",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Customer Scheme",

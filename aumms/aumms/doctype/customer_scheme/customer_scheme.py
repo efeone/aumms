@@ -6,8 +6,6 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_months, cint, date_diff, flt, get_link_to_form, getdate, nowdate
 
-from aumms.aumms.doctype.jewellery_invoice.jewellery_invoice import get_mode_of_payment_account
-
 # the terms an instalment is collected on, fixed once money is paid into the scheme
 LOCKED_FIELDS = ('customer', 'scheme_plan', 'monthly_amount', 'start_date')
 
@@ -116,6 +114,11 @@ class CustomerScheme(Document):
 		self.status = self.get_status()
 
 	def get_status(self):
+		# a closed scheme stays closed until the payment that closed it is cancelled
+		if self.redemption_payment:
+			return 'Redeemed'
+		if self.advance_payment:
+			return 'Closed to Advance'
 		pending = [row for row in self.instalments if row.status != 'Paid']
 		if not pending:
 			return 'Matured'
@@ -126,6 +129,118 @@ class CustomerScheme(Document):
 
 	def get_paid_instalments(self):
 		return [row for row in self.instalments if row.status == 'Paid']
+
+	def is_open(self):
+		return self.status in ('Active', 'Overdue', 'Matured')
+
+	def validate_redeemable(self, invoice):
+		"""
+			method to make sure the scheme can be redeemed on a bill
+			args:
+				invoice: the Jewellery Invoice it is redeemed on
+		"""
+		if self.customer != invoice.customer:
+			frappe.throw(_('Scheme {0} belongs to {1}, not to the customer of this bill.').format(
+				frappe.bold(self.name), self.customer_name or self.customer
+			))
+		if not (self.is_open() or (self.status == 'Redeemed' and self.redeemed_invoice == invoice.name)):
+			frappe.throw(_('Scheme {0} is {1} and cannot be redeemed.').format(frappe.bold(self.name), self.status))
+		if flt(self.total_paid) <= 0:
+			frappe.throw(_('Nothing has been paid into scheme {0} yet.').format(frappe.bold(self.name)))
+
+	def get_benefit(self, invoice):
+		"""
+			method to work out what the scheme gives off a bill
+			args:
+				invoice: the Jewellery Invoice it is redeemed on, its items priced
+			output: tuple of the benefit amount and the lines explaining it
+
+			A weight scheme holds metal, so it is worth that metal at the day's board rate
+			and the rise over what was paid is a gain to the customer. On top of that the
+			plan takes a share off the making charge and adds a bonus, both limited by
+			the plan's maximum, and given only once every instalment is paid when the
+			settings ask for that.
+		"""
+		settings = frappe.get_cached_doc('AuMMS Settings')
+		plan = frappe.get_cached_doc('Scheme Plan', self.scheme_plan)
+		on_date = invoice.transaction_date or nowdate()
+		money = lambda value: frappe.format_value(value, {'fieldtype': 'Currency'})
+		notes = [_('{0} ({1}): {2} of {3} instalments, {4} paid').format(
+			self.name, self.scheme_plan, self.instalments_paid, self.duration_months, money(self.total_paid)
+		)]
+
+		gain = 0
+		if self.scheme_type == 'Weight' and flt(self.total_weight):
+			rate = get_scheme_board_rate(self.metal_item_type, self.metal_purity, on_date)
+			if not rate:
+				frappe.throw(_('No Board Rate for {0} {1} on {2} to value scheme {3}.').format(
+					self.metal_purity, self.metal_item_type, frappe.format_value(on_date, {'fieldtype': 'Date'}), self.name
+				))
+			value = flt(flt(self.total_weight) * rate, 2)
+			gain = max(0, flt(value - flt(self.total_paid), 2))
+			notes.append(_('Metal saved {0} at today\'s {1} rate {2} = {3}, gain {4}').format(
+				self.total_weight, self.metal_purity, money(rate), money(value), money(gain)
+			))
+
+		extra = 0
+		if self.instalments_paid >= cint(self.duration_months) or not settings.scheme_benefit_after_full_term:
+			limit = flt(settings.scheme_making_charge_limit)
+			making_charge = sum(
+				flt(item.making_charge) for item in invoice.items
+				if not limit or (item.making_charge_based_on == 'Percentage' and flt(item.making_charge_percentage) <= limit)
+			)
+			making_charge_discount = flt(making_charge * flt(plan.mc_discount_percent) / 100, 2)
+			bonus = flt(flt(plan.bonus_instalments) * flt(self.monthly_amount), 2)
+			extra = making_charge_discount + bonus
+			notes.append(_('Making charge discount {0}% = {1}').format(flt(plan.mc_discount_percent), money(making_charge_discount))
+				+ (_(', bonus {0}').format(money(bonus)) if bonus else ''))
+			if flt(plan.max_benefit) and extra > flt(plan.max_benefit):
+				extra = flt(plan.max_benefit)
+				notes.append(_('Limited to the plan maximum {0}').format(money(plan.max_benefit)))
+		else:
+			notes.append(_('Not every instalment is paid, so no making charge discount or bonus.'))
+
+		return flt(gain + extra, 2), notes
+
+	def redeem(self, invoice):
+		"""
+			method to pay the scheme balance onto the bill it is redeemed on
+			args:
+				invoice: the submitted Jewellery Invoice
+			output: name of the Payment Entry
+
+			The balance moves off the scheme deposit account onto the customer's account
+			and is allocated to the bill's Sales Order, so it settles the bill the same as
+			a payment the customer makes at the counter.
+		"""
+		payment_entry = make_scheme_payment_entry(self, invoice.transaction_date or nowdate(), invoice)
+		self.db_set({
+			'redeemed_invoice': invoice.name,
+			'redemption_payment': payment_entry,
+			'benefit_amount': invoice.scheme_benefit,
+			'closed_on': invoice.transaction_date or nowdate(),
+			'status': 'Redeemed'
+		})
+		return payment_entry
+
+	@frappe.whitelist()
+	def close_to_advance(self, posting_date=None):
+		"""
+			method to close the scheme early and keep its balance as the customer's advance
+			output: name of the Payment Entry
+
+			The customer gives up the benefit, and the balance waits on the customer's
+			account for a later bill.
+		"""
+		self.check_permission('write')
+		if not self.is_open():
+			frappe.throw(_('Scheme {0} is already {1}.').format(frappe.bold(self.name), self.status))
+		if flt(self.total_paid) <= 0:
+			frappe.throw(_('Nothing has been paid into scheme {0} yet.').format(frappe.bold(self.name)))
+		posting_date = posting_date or nowdate()
+		payment_entry = make_scheme_payment_entry(self, posting_date)
+		self.db_set({'advance_payment': payment_entry, 'closed_on': posting_date, 'status': 'Closed to Advance'})
+		return payment_entry
 
 	@frappe.whitelist()
 	def collect_instalment(self, mode_of_payment, amount=None, posting_date=None):
@@ -155,6 +270,8 @@ class CustomerScheme(Document):
 		amount = flt(amount) or flt(row.amount)
 		if amount <= 0:
 			frappe.throw(_('The amount collected must be greater than zero.'))
+
+		from aumms.aumms.doctype.jewellery_invoice.jewellery_invoice import get_mode_of_payment_account
 
 		company = frappe.defaults.get_defaults().company
 		deposit_account = get_scheme_deposit_account(company)
@@ -254,6 +371,127 @@ def get_scheme_board_rate(item_type, purity, posting_date=None):
 		limit=1
 	)
 	return flt(rate[0].board_rate) if rate else 0
+
+
+def make_scheme_payment_entry(scheme, posting_date, invoice=None):
+	"""
+		method to move a scheme's balance onto the customer's account
+		args:
+			scheme: the Customer Scheme
+			posting_date: the day it is moved
+			invoice: the Jewellery Invoice it settles, else None to leave it as an advance
+		output: name of the submitted Payment Entry
+	"""
+	from erpnext.accounts.party import get_party_account
+	from aumms.aumms.doctype.jewellery_invoice.jewellery_invoice import get_sales_reference
+
+	company = frappe.defaults.get_defaults().company
+	amount = flt(scheme.total_paid)
+	payment_entry = frappe.get_doc({
+		'doctype': 'Payment Entry',
+		'payment_type': 'Receive',
+		'company': company,
+		'posting_date': posting_date,
+		'party_type': 'Customer',
+		'party': scheme.customer,
+		'paid_from': get_party_account('Customer', scheme.customer, company),
+		'paid_to': get_scheme_deposit_account(company),
+		'paid_amount': amount,
+		'received_amount': amount,
+		'reference_no': scheme.name,
+		'reference_date': posting_date,
+		'remarks': (_('Scheme {0} redeemed on {1}').format(scheme.name, invoice.name) if invoice
+			else _('Scheme {0} closed early, the balance kept as an advance').format(scheme.name))
+	})
+	if invoice:
+		payment_entry.jewellery_invoice = invoice.name
+		reference = get_sales_reference(invoice)
+		if reference and flt(reference.outstanding) > 0:
+			payment_entry.append('references', {
+				'reference_doctype': reference.doctype,
+				'reference_name': reference.name,
+				'allocated_amount': min(amount, flt(reference.outstanding))
+			})
+	payment_entry.insert(ignore_permissions=True)
+	payment_entry.submit()
+	return payment_entry.name
+
+
+def apply_scheme_benefit(invoice):
+	"""
+		method to put the benefit of the scheme redeemed on a bill into its discount
+		args:
+			invoice: the Jewellery Invoice, its items priced
+
+		The discount holds whatever was keyed in as well, so the benefit worked out the
+		last time is taken back out before the new one is added, and taking the scheme
+		off the bill leaves the keyed in discount as it was.
+	"""
+	previous_benefit = flt(invoice.scheme_benefit)
+	keyed_discount = max(0, flt(invoice.discount_amount) - previous_benefit)
+	benefit, notes = 0, []
+	if invoice.customer_scheme:
+		if invoice.transaction_type == 'Purchase':
+			frappe.throw(_('A scheme is redeemed on a Sales or Exchange bill only.'))
+		scheme = frappe.get_doc('Customer Scheme', invoice.customer_scheme)
+		scheme.validate_redeemable(invoice)
+		benefit, notes = scheme.get_benefit(invoice)
+	invoice.scheme_benefit = benefit
+	invoice.scheme_benefit_details = '\n'.join(notes)
+	invoice.discount_amount = flt(keyed_discount + benefit, invoice.precision('discount_amount'))
+
+
+def validate_scheme_balance(invoice):
+	"""
+		method to stop a scheme being redeemed on a bill smaller than its balance
+
+		The whole balance is paid onto the bill, so a smaller bill would leave the
+		customer paid in excess. Such a scheme is moved to advance instead.
+	"""
+	if not invoice.customer_scheme:
+		return
+	total_paid = flt(frappe.db.get_value('Customer Scheme', invoice.customer_scheme, 'total_paid'))
+	bill_total = flt(invoice.rounded_total or invoice.grand_total)
+	if bill_total < total_paid:
+		money = lambda value: frappe.format_value(value, {'fieldtype': 'Currency'})
+		frappe.throw(_('The bill total {0} is less than the scheme balance {1}. Add items, or move the scheme to advance.').format(
+			money(bill_total), money(total_paid)
+		))
+
+
+def redeem_scheme_on_invoice(invoice):
+	''' Method to redeem the scheme a submitted Jewellery Invoice names '''
+	if not invoice.customer_scheme:
+		return
+	scheme = frappe.get_doc('Customer Scheme', invoice.customer_scheme)
+	if scheme.status == 'Redeemed':
+		return
+	payment_entry = scheme.redeem(invoice)
+	frappe.msgprint(
+		_('Scheme {0} redeemed on {1}.').format(
+			get_link_to_form('Customer Scheme', scheme.name), get_link_to_form('Payment Entry', payment_entry)
+		),
+		indicator='green', alert=True
+	)
+
+
+def payment_entry_on_cancel(doc, method=None):
+	"""
+		method to open a scheme again when the payment that closed it is cancelled
+	"""
+	for fieldname in ('redemption_payment', 'advance_payment'):
+		for name in frappe.get_all('Customer Scheme', filters={fieldname: doc.name}, pluck='name'):
+			scheme = frappe.get_doc('Customer Scheme', name)
+			scheme.update({
+				'redemption_payment': None,
+				'advance_payment': None,
+				'redeemed_invoice': None,
+				'benefit_amount': 0,
+				'closed_on': None
+			})
+			scheme.flags.ignore_permissions = True
+			scheme.save()
+			frappe.msgprint(_('Scheme {0} is open again.').format(get_link_to_form('Customer Scheme', name)), alert=True)
 
 
 def journal_entry_on_cancel(doc, method=None):

@@ -21,9 +21,11 @@
   "scheme_section",
   "scheme_deposit_account",
   "scheme_grace_days",
+  "scheme_benefit_after_full_term",
   "column_break_scheme",
   "scheme_metal_item_type",
-  "scheme_metal_purity"
+  "scheme_metal_purity",
+  "scheme_making_charge_limit"
  ],
  "fields": [
   {
@@ -111,6 +113,12 @@
    "description": "A scheme turns Overdue when an instalment is unpaid this many days after its due date."
   },
   {
+   "fieldname": "scheme_benefit_after_full_term",
+   "label": "Benefit Only After All Instalments",
+   "fieldtype": "Check",
+   "description": "The making charge discount and bonus are given only when every instalment is paid. The metal gain of a weight scheme is given either way."
+  },
+  {
    "fieldname": "column_break_scheme",
    "fieldtype": "Column Break"
   },
@@ -126,12 +134,18 @@
    "label": "Weight Scheme Purity",
    "fieldtype": "Link",
    "options": "Purity"
+  },
+  {
+   "fieldname": "scheme_making_charge_limit",
+   "label": "Making Charge Benefit up to (%)",
+   "fieldtype": "Percent",
+   "description": "The scheme's making charge discount applies to pieces whose making charge percentage is at or below this. 0 = every piece."
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 09:01:49.434079",
+ "modified": "2026-12-23 09:06:17.950257",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "AuMMS Settings",

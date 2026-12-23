@@ -467,6 +467,14 @@ let set_board_rate_read_only = function (frm, cdt, cdn) {
 }
 
 let set_filters = function(frm){
+	frm.set_query('customer_scheme', () => {
+		return {
+			filters: {
+				customer: frm.doc.customer || '',
+				status: ['in', ['Active', 'Overdue', 'Matured']]
+			}
+		}
+	});
 	frm.set_query('item_code', 'items', () => {
 		return {
 			filters: {

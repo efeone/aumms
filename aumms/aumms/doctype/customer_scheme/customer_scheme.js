@@ -10,6 +10,7 @@ frappe.ui.form.on('Customer Scheme', {
 	refresh: function(frm) {
 		set_status_indicator(frm);
 		add_collect_instalment_button(frm);
+		add_close_scheme_buttons(frm);
 	},
 	scheme_plan: function(frm) {
 		if (!frm.doc.scheme_plan) {
@@ -41,7 +42,7 @@ function set_status_indicator(frm) {
 	if (frm.is_new()) {
 		return;
 	}
-	const colors = { 'Active': 'blue', 'Overdue': 'red', 'Matured': 'green' };
+	const colors = { 'Active': 'blue', 'Overdue': 'red', 'Matured': 'green', 'Redeemed': 'grey', 'Closed to Advance': 'orange' };
 	frm.page.set_indicator(__(frm.doc.status), colors[frm.doc.status] || 'grey');
 }
 
@@ -109,4 +110,33 @@ function collect_instalment_dialog(frm) {
 		show_rate();
 	}
 	dialog.show();
+}
+
+/* An open scheme with money in it is closed either on a bill, with its benefit, or early
+   into the customer's advance, without it. */
+function add_close_scheme_buttons(frm) {
+	if (frm.is_new() || frm.is_dirty() || !['Active', 'Overdue', 'Matured'].includes(frm.doc.status) || !frm.doc.total_paid) {
+		return;
+	}
+	frm.add_custom_button(__('Redeem on Invoice'), () => {
+		frappe.new_doc('Jewellery Invoice', {
+			customer: frm.doc.customer,
+			transaction_type: 'Sales',
+			customer_scheme: frm.doc.name
+		});
+	}, __('Close Scheme'));
+
+	frm.add_custom_button(__('Move to Advance'), () => {
+		frappe.confirm(
+			__('Close {0} and keep {1} as an advance for {2}? The scheme benefit is given up.', [
+				frm.doc.name, format_currency(frm.doc.total_paid), frm.doc.customer_name || frm.doc.customer
+			]),
+			() => {
+				frm.call({ method: 'close_to_advance', doc: frm.doc, freeze: true }).then(r => {
+					frappe.show_alert({ message: __('Moved to advance on {0}.', [r.message]), indicator: 'green' });
+					frm.reload_doc();
+				});
+			}
+		);
+	}, __('Close Scheme'));
 }
