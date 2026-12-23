@@ -198,7 +198,8 @@ doc_events = {
 		'on_submit': 'aumms.aumms.doc_events.payment_entry.payment_entry_on_submit',
 		'on_cancel': [
 			'aumms.aumms.doc_events.payment_entry.payment_entry_on_cancel',
-			'aumms.aumms.doctype.customer_scheme.customer_scheme.payment_entry_on_cancel'
+			'aumms.aumms.doctype.customer_scheme.customer_scheme.payment_entry_on_cancel',
+			'aumms.aumms.doctype.rate_booking.rate_booking.payment_entry_on_cancel'
 		]
 	},
     'Work Order':{

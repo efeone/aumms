@@ -1,0 +1,239 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 09:12:30.932320",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "customer",
+  "customer_name",
+  "booking_date",
+  "column_break_metal",
+  "item_type",
+  "purity",
+  "booked_weight",
+  "column_break_rate",
+  "board_rate",
+  "booking_value",
+  "advance_percent",
+  "advance_amount",
+  "valid_till",
+  "status_section",
+  "status",
+  "advance_payment",
+  "column_break_status",
+  "jewellery_invoice",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "RB-.YY.-.#####",
+   "default": "RB-.YY.-.#####",
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "label": "Customer Name",
+   "fieldtype": "Data",
+   "fetch_from": "customer.customer_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "booking_date",
+   "label": "Booking Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "column_break_metal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "item_type",
+   "label": "Item Type",
+   "fieldtype": "Link",
+   "options": "Item Type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "purity",
+   "label": "Purity",
+   "fieldtype": "Link",
+   "options": "Purity",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "booked_weight",
+   "label": "Booked Weight",
+   "fieldtype": "Float",
+   "reqd": 1,
+   "non_negative": 1,
+   "in_list_view": 1,
+   "precision": "3"
+  },
+  {
+   "fieldname": "column_break_rate",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "board_rate",
+   "label": "Booked Rate",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "The board rate of the booking day, locked once the advance is collected."
+  },
+  {
+   "fieldname": "booking_value",
+   "label": "Booking Value",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "advance_percent",
+   "label": "Advance (%)",
+   "fieldtype": "Percent"
+  },
+  {
+   "fieldname": "advance_amount",
+   "label": "Advance Amount",
+   "fieldtype": "Currency",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "valid_till",
+   "label": "Rate Valid Till",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "status_section",
+   "fieldtype": "Section Break",
+   "label": "Status"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nBooked\nBilled\nExpired\nCancelled",
+   "default": "Draft",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "advance_payment",
+   "label": "Advance Payment",
+   "fieldtype": "Link",
+   "options": "Payment Entry",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jewellery_invoice",
+   "label": "Billed on Invoice",
+   "fieldtype": "Link",
+   "options": "Jewellery Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "remarks",
+   "label": "Remarks",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-23 09:12:30.932320",
+ "modified_by": "Administrator",
+ "module": "AuMMS",
+ "name": "Rate Booking",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "AuMMS Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "title_field": "customer_name",
+ "search_fields": "customer_name,purity,status",
+ "show_title_field_in_link": 0,
+ "track_changes": 1
+}

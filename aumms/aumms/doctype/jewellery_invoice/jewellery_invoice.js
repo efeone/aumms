@@ -467,6 +467,14 @@ let set_board_rate_read_only = function (frm, cdt, cdn) {
 }
 
 let set_filters = function(frm){
+	frm.set_query('rate_booking', () => {
+		return {
+			filters: {
+				customer: frm.doc.customer || '',
+				status: 'Booked'
+			}
+		}
+	});
 	frm.set_query('customer_scheme', () => {
 		return {
 			filters: {

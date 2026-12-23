@@ -25,7 +25,11 @@
   "column_break_scheme",
   "scheme_metal_item_type",
   "scheme_metal_purity",
-  "scheme_making_charge_limit"
+  "scheme_making_charge_limit",
+  "rate_booking_section",
+  "rate_booking_advance_percent",
+  "column_break_rate_booking",
+  "rate_booking_validity_days"
  ],
  "fields": [
   {
@@ -140,12 +144,34 @@
    "label": "Making Charge Benefit up to (%)",
    "fieldtype": "Percent",
    "description": "The scheme's making charge discount applies to pieces whose making charge percentage is at or below this. 0 = every piece."
+  },
+  {
+   "fieldname": "rate_booking_section",
+   "fieldtype": "Section Break",
+   "label": "Rate Booking"
+  },
+  {
+   "fieldname": "rate_booking_advance_percent",
+   "label": "Rate Booking Advance (%)",
+   "fieldtype": "Percent",
+   "description": "Share of the booking value the customer pays to lock the rate."
+  },
+  {
+   "fieldname": "column_break_rate_booking",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rate_booking_validity_days",
+   "label": "Rate Booking Valid for (Days)",
+   "fieldtype": "Int",
+   "non_negative": 1,
+   "description": "Days the booked rate can be billed at. 0 = no limit."
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 09:06:17.950257",
+ "modified": "2026-12-23 09:12:30.932320",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "AuMMS Settings",

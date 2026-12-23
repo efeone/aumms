@@ -17,6 +17,8 @@ from frappe.utils import cint, flt, money_in_words, rounded
 
 class JewelleryInvoice(Document):
 	def validate(self):
+		# booked metal takes the booked rate before the rows are priced on it
+		apply_rate_booking(self)
 		self.set_item_amounts()
 		# the scheme benefit is taken off the making charge, so it is worked out once the
 		# items are priced and before the taxes are worked out on what is left
@@ -52,6 +54,8 @@ class JewelleryInvoice(Document):
 		self.reload()
 		# the scheme balance is paid onto the Sales Order raised above
 		redeem_scheme_on_invoice(self)
+		# the booking advance already on the customer's account is counted against this bill
+		bill_rate_booking(self)
 		self.update_settlement()
 
 	def validate_common_party_settlement(self, supplier):
@@ -74,6 +78,9 @@ class JewelleryInvoice(Document):
 
 	def before_cancel(self):
 		''' Method to stop cancellation while settled Payment Entries are still open '''
+		# a booking advance is the customer's money waiting for a bill, not a settlement of
+		# this one, so it is taken off the bill rather than holding up the cancellation
+		release_rate_booking(self)
 		payment_entries = frappe.get_all('Payment Entry', filters={
 			'jewellery_invoice': self.name,
 			'docstatus': 1
@@ -1117,4 +1124,9 @@ from aumms.aumms.doctype.customer_scheme.customer_scheme import (  # noqa: E402
 	apply_scheme_benefit,
 	redeem_scheme_on_invoice,
 	validate_scheme_balance,
+)
+from aumms.aumms.doctype.rate_booking.rate_booking import (  # noqa: E402
+	apply_rate_booking,
+	bill_rate_booking,
+	release_rate_booking,
 )
