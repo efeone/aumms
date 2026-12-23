@@ -260,3 +260,16 @@ def payment_entry_on_cancel(doc, method=None):
 			values['status'] = 'Draft'
 		booking.db_set(values)
 		frappe.msgprint(_('The advance of Rate Booking {0} is cancelled.').format(get_link_to_form('Rate Booking', name)), alert=True)
+
+
+def expire_rate_bookings():
+	"""
+		method run every day to close the bookings whose rate is no longer valid
+
+		An advance already collected stays on the customer's account for a later bill.
+	"""
+	for name in frappe.get_all('Rate Booking', filters={
+		'status': ['in', ('Draft', 'Booked')],
+		'valid_till': ['<', getdate(nowdate())]
+	}, pluck='name'):
+		frappe.db.set_value('Rate Booking', name, 'status', 'Expired', update_modified=False)

@@ -523,3 +523,17 @@ def journal_entry_on_cancel(doc, method=None):
 			_('Instalment {0} of {1} is pending again.').format(instalment.instalment_no, get_link_to_form('Customer Scheme', scheme.name)),
 			alert=True
 		)
+
+
+def update_scheme_statuses():
+	"""
+		method run every day to move open schemes between Active and Overdue
+
+		A scheme falls Overdue only by the calendar passing its due date, with nothing
+		saved on it, so its status is worked out again each day.
+	"""
+	for name in frappe.get_all('Customer Scheme', filters={'status': ['in', ('Active', 'Overdue')]}, pluck='name'):
+		scheme = frappe.get_doc('Customer Scheme', name)
+		status = scheme.get_status()
+		if status != scheme.status:
+			scheme.db_set('status', status, update_modified=False)

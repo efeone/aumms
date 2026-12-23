@@ -214,6 +214,13 @@ doc_events = {
 # Scheduled Tasks
 # ---------------
 
+scheduler_events = {
+	'daily': [
+		'aumms.aumms.doctype.customer_scheme.customer_scheme.update_scheme_statuses',
+		'aumms.aumms.doctype.rate_booking.rate_booking.expire_rate_bookings'
+	]
+}
+
 # scheduler_events = {
 #	"all": [
 #		"aumms.tasks.all"
