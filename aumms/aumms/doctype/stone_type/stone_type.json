@@ -8,7 +8,8 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "stone_type"
+  "stone_type",
+  "is_diamond"
  ],
  "fields": [
   {
@@ -18,11 +19,17 @@
    "label": "Stone Type",
    "reqd": 1,
    "unique": 1
+  },
+  {
+   "fieldname": "is_diamond",
+   "label": "Is Diamond",
+   "fieldtype": "Check",
+   "description": "Priced at the diamond share on a buyback. A stone type named with \"diamond\" is taken as one too."
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-06 20:14:17.658751",
+ "modified": "2026-12-23 09:19:02.221596",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Stone Type",

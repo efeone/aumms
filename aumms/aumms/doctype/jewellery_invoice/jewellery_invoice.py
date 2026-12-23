@@ -26,6 +26,8 @@ class JewelleryInvoice(Document):
 		self.set_taxes_and_charges()
 		self.set_total_amount()
 		validate_scheme_balance(self)
+		apply_buyback_credit(self)
+		validate_not_in_buyback_stock(self)
 
 	def on_submit(self):
 		''' Method to Create Sales Order & Purchase Order and link them with Jewellery Invoice '''
@@ -56,6 +58,8 @@ class JewelleryInvoice(Document):
 		redeem_scheme_on_invoice(self)
 		# the booking advance already on the customer's account is counted against this bill
 		bill_rate_booking(self)
+		# the buyback credit waiting on the payable account is paid onto the Sales Order
+		use_buyback_credit(self)
 		self.update_settlement()
 
 	def validate_common_party_settlement(self, supplier):
@@ -81,6 +85,8 @@ class JewelleryInvoice(Document):
 		# a booking advance is the customer's money waiting for a bill, not a settlement of
 		# this one, so it is taken off the bill rather than holding up the cancellation
 		release_rate_booking(self)
+		# the buyback credit paid onto this bill is cancelled with it and can be used again
+		release_buyback_credit(self)
 		payment_entries = frappe.get_all('Payment Entry', filters={
 			'jewellery_invoice': self.name,
 			'docstatus': 1
@@ -1129,4 +1135,10 @@ from aumms.aumms.doctype.rate_booking.rate_booking import (  # noqa: E402
 	apply_rate_booking,
 	bill_rate_booking,
 	release_rate_booking,
+)
+from aumms.aumms.doctype.diamond_buyback.diamond_buyback import (  # noqa: E402
+	apply_buyback_credit,
+	release_buyback_credit,
+	use_buyback_credit,
+	validate_not_in_buyback_stock,
 )

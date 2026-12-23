@@ -467,6 +467,16 @@ let set_board_rate_read_only = function (frm, cdt, cdn) {
 }
 
 let set_filters = function(frm){
+	frm.set_query('diamond_buyback', () => {
+		return {
+			filters: {
+				customer: frm.doc.customer || '',
+				status: 'Credit Pending',
+				mode: 'Exchange',
+				docstatus: 1
+			}
+		}
+	});
 	frm.set_query('rate_booking', () => {
 		return {
 			filters: {

@@ -1,0 +1,336 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 09:19:02.221596",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "tag",
+  "stone_summary",
+  "gold_weight",
+  "suggested_amount",
+  "buyback_amount",
+  "stock_status",
+  "original_section",
+  "original_invoice",
+  "sold_on",
+  "original_customer",
+  "sale_stone_charge",
+  "column_break_purchase",
+  "supplier",
+  "jewellery_receipt",
+  "purchase_stone_cost",
+  "column_break_metal",
+  "item_type",
+  "purity",
+  "stone_weight",
+  "price_section",
+  "board_rate",
+  "gold_value",
+  "stone_value",
+  "column_break_supplier",
+  "expected_supplier_amount",
+  "agreed_supplier_amount",
+  "margin",
+  "column_break_settled",
+  "settled_on",
+  "supplier_stock_entry",
+  "supplier_journal",
+  "remarks",
+  "settlement_section",
+  "settlement_type",
+  "settlement_status",
+  "column_break_replacement",
+  "replacement_receipt",
+  "replacement_value",
+  "credit_adjustment"
+ ],
+ "fields": [
+  {
+   "fieldname": "tag",
+   "label": "Tag",
+   "fieldtype": "Link",
+   "options": "Item",
+   "in_list_view": 1,
+   "columns": 2,
+   "reqd": 1
+  },
+  {
+   "fieldname": "stone_summary",
+   "label": "Stones",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "columns": 2,
+   "read_only": 1
+  },
+  {
+   "fieldname": "gold_weight",
+   "label": "Metal Weight",
+   "fieldtype": "Float",
+   "precision": "3",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "suggested_amount",
+   "label": "Suggested",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "buyback_amount",
+   "label": "Buyback Price",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "columns": 1,
+   "non_negative": 1,
+   "description": "The suggested price when left empty. A price above it needs the role set in AuMMS Settings."
+  },
+  {
+   "fieldname": "stock_status",
+   "label": "Stock",
+   "fieldtype": "Select",
+   "options": "\nIn Buyback Stock\nReturned to Supplier\nBack in Showroom",
+   "in_list_view": 1,
+   "columns": 2,
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "original_section",
+   "fieldtype": "Section Break",
+   "label": "Original Sale and Purchase"
+  },
+  {
+   "fieldname": "original_invoice",
+   "label": "Sold on Invoice",
+   "fieldtype": "Link",
+   "options": "Jewellery Invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sold_on",
+   "label": "Sold On",
+   "fieldtype": "Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "original_customer",
+   "label": "Sold To",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sale_stone_charge",
+   "label": "Stone Charge on Sale",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_purchase",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "supplier",
+   "label": "Supplier",
+   "fieldtype": "Link",
+   "options": "Supplier",
+   "read_only": 1
+  },
+  {
+   "fieldname": "jewellery_receipt",
+   "label": "Purchased on Receipt",
+   "fieldtype": "Link",
+   "options": "Jewellery Receipt",
+   "read_only": 1
+  },
+  {
+   "fieldname": "purchase_stone_cost",
+   "label": "Paid for Stones",
+   "fieldtype": "Currency",
+   "non_negative": 1,
+   "description": "From the Jewellery Receipt. Entered by hand only when the tag has no receipt."
+  },
+  {
+   "fieldname": "column_break_metal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "item_type",
+   "label": "Item Type",
+   "fieldtype": "Link",
+   "options": "Item Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "purity",
+   "label": "Purity",
+   "fieldtype": "Link",
+   "options": "Purity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stone_weight",
+   "label": "Stone Weight",
+   "fieldtype": "Float",
+   "precision": "3",
+   "read_only": 1
+  },
+  {
+   "fieldname": "price_section",
+   "fieldtype": "Section Break",
+   "label": "Price Workings"
+  },
+  {
+   "fieldname": "board_rate",
+   "label": "Board Rate",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gold_value",
+   "label": "Metal Value (after deduction)",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stone_value",
+   "label": "Stone Value",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_supplier",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "expected_supplier_amount",
+   "label": "Supplier Expected",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "agreed_supplier_amount",
+   "label": "Supplier Agreed",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "margin",
+   "label": "Margin on Return",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_settled",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "settled_on",
+   "label": "Settled On",
+   "fieldtype": "Date",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "supplier_stock_entry",
+   "label": "Return / Move Stock Entry",
+   "fieldtype": "Link",
+   "options": "Stock Entry",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "supplier_journal",
+   "label": "Supplier Journal Entry",
+   "fieldtype": "Link",
+   "options": "Journal Entry",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "remarks",
+   "label": "Remarks",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "settlement_section",
+   "fieldtype": "Section Break",
+   "label": "Supplier Settlement"
+  },
+  {
+   "fieldname": "settlement_type",
+   "label": "Supplier Settles By",
+   "fieldtype": "Select",
+   "options": "\nMoney\nNew Diamonds",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "settlement_status",
+   "label": "Settlement Status",
+   "fieldtype": "Select",
+   "options": "\nMoney Received\nNew Diamonds Pending\nNew Diamonds Received",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_replacement",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "replacement_receipt",
+   "label": "New Diamonds Receipt",
+   "fieldtype": "Link",
+   "options": "Jewellery Receipt",
+   "description": "The Jewellery Receipt of the new pieces the supplier gave in place of this one.",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "replacement_value",
+   "label": "New Diamonds Value",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "credit_adjustment",
+   "label": "Credit Used on Bill",
+   "fieldtype": "Link",
+   "options": "Purchase Invoice",
+   "description": "The purchase bill of the new diamonds the supplier credit was set against.",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-23 09:19:02.221596",
+ "modified_by": "Administrator",
+ "module": "AuMMS",
+ "name": "Diamond Buyback Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 0
+}

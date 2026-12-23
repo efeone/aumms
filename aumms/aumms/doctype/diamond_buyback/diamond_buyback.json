@@ -1,0 +1,368 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 09:19:02.221596",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "customer",
+  "customer_name",
+  "company",
+  "column_break_mode",
+  "posting_date",
+  "mode",
+  "mode_of_payment",
+  "column_break_status",
+  "status",
+  "stock_status",
+  "pieces_section",
+  "scan_tag",
+  "items",
+  "totals_section",
+  "total_suggested",
+  "total_amount",
+  "column_break_supplier_totals",
+  "total_expected_supplier",
+  "total_agreed_supplier",
+  "column_break_margin",
+  "expected_margin",
+  "actual_margin",
+  "accounting_section",
+  "receipt_stock_entry",
+  "payment_journal",
+  "column_break_credit",
+  "jewellery_invoice",
+  "credit_payment",
+  "remarks_section",
+  "remarks",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "DBB-.YY.-.#####",
+   "default": "DBB-.YY.-.#####",
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "label": "Customer Name",
+   "fieldtype": "Data",
+   "fetch_from": "customer.customer_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1,
+   "remember_last_selected_value": 1
+  },
+  {
+   "fieldname": "column_break_mode",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "posting_date",
+   "label": "Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "mode",
+   "label": "Pay Customer By",
+   "fieldtype": "Select",
+   "options": "Exchange\nCash",
+   "default": "Exchange",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Exchange: the value is used on a new Jewellery Invoice. Cash: it is paid out on submit."
+  },
+  {
+   "fieldname": "mode_of_payment",
+   "label": "Paid By",
+   "fieldtype": "Link",
+   "options": "Mode of Payment",
+   "depends_on": "eval:doc.mode=='Cash'",
+   "mandatory_depends_on": "eval:doc.mode=='Cash'"
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nCredit Pending\nUsed on Bill\nPaid Out\nCancelled",
+   "default": "Draft",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "stock_status",
+   "label": "Stock Status",
+   "fieldtype": "Select",
+   "options": "\nIn Buyback Stock\nPartly Settled\nClosed",
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "pieces_section",
+   "fieldtype": "Section Break",
+   "label": "Pieces"
+  },
+  {
+   "fieldname": "scan_tag",
+   "label": "Scan Tag",
+   "fieldtype": "Data",
+   "options": "Barcode",
+   "no_copy": 1,
+   "description": "Scan or type the tag of a piece sold earlier. Its bill, supplier and purchase cost are found on save."
+  },
+  {
+   "fieldname": "items",
+   "label": "Pieces",
+   "fieldtype": "Table",
+   "options": "Diamond Buyback Item",
+   "reqd": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "totals_section",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "total_suggested",
+   "label": "Total Suggested",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_amount",
+   "label": "Total Buyback Price",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_supplier_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_expected_supplier",
+   "label": "Supplier Expected",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_agreed_supplier",
+   "label": "Supplier Agreed",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_margin",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "expected_margin",
+   "label": "Expected Margin",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "description": "Supplier expected less the price paid to the customer."
+  },
+  {
+   "fieldname": "actual_margin",
+   "label": "Actual Margin (returned pieces)",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "accounting_section",
+   "fieldtype": "Section Break",
+   "label": "Accounting",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "receipt_stock_entry",
+   "label": "Buyback Stock Entry",
+   "fieldtype": "Link",
+   "options": "Stock Entry",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "payment_journal",
+   "label": "Cash Payout",
+   "fieldtype": "Link",
+   "options": "Journal Entry",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_credit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jewellery_invoice",
+   "label": "Used on Invoice",
+   "fieldtype": "Link",
+   "options": "Jewellery Invoice",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "credit_payment",
+   "label": "Credit Payment",
+   "fieldtype": "Link",
+   "options": "Payment Entry",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "remarks_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "remarks",
+   "label": "Remarks",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "amended_from",
+   "label": "Amended From",
+   "fieldtype": "Link",
+   "options": "Diamond Buyback",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-23 09:19:02.221596",
+ "modified_by": "Administrator",
+ "module": "AuMMS",
+ "name": "Diamond Buyback",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "AuMMS Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 0
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "title_field": "customer_name",
+ "is_submittable": 1,
+ "search_fields": "customer_name,status",
+ "show_title_field_in_link": 0,
+ "track_changes": 1
+}

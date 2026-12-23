@@ -29,7 +29,18 @@
   "rate_booking_section",
   "rate_booking_advance_percent",
   "column_break_rate_booking",
-  "rate_booking_validity_days"
+  "rate_booking_validity_days",
+  "buyback_section",
+  "buyback_diamond_percent",
+  "buyback_other_stone_percent",
+  "buyback_gold_deduction_percent",
+  "column_break_buyback_supplier",
+  "buyback_supplier_expected_percent",
+  "buyback_above_suggested_role",
+  "buyback_warehouse",
+  "column_break_buyback_accounts",
+  "buyback_payable_account",
+  "buyback_margin_account"
  ],
  "fields": [
   {
@@ -166,12 +177,76 @@
    "fieldtype": "Int",
    "non_negative": 1,
    "description": "Days the booked rate can be billed at. 0 = no limit."
+  },
+  {
+   "fieldname": "buyback_section",
+   "fieldtype": "Section Break",
+   "label": "Diamond Buyback"
+  },
+  {
+   "fieldname": "buyback_diamond_percent",
+   "label": "Diamonds: Customer Gets (%)",
+   "fieldtype": "Percent",
+   "description": "Share of what was paid the supplier for the diamonds on the piece."
+  },
+  {
+   "fieldname": "buyback_other_stone_percent",
+   "label": "Other Stones: Customer Gets (%)",
+   "fieldtype": "Percent",
+   "description": "Share of what was paid the supplier for the other stones."
+  },
+  {
+   "fieldname": "buyback_gold_deduction_percent",
+   "label": "Metal Deduction (%)",
+   "fieldtype": "Percent",
+   "description": "The metal is valued at the day's board rate less this, as for old gold."
+  },
+  {
+   "fieldname": "column_break_buyback_supplier",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "buyback_supplier_expected_percent",
+   "label": "Supplier Expected to Pay (%)",
+   "fieldtype": "Percent",
+   "description": "Share of the stone cost the supplier is expected to refund when the piece goes back. The metal at the full board rate."
+  },
+  {
+   "fieldname": "buyback_above_suggested_role",
+   "label": "Role Allowed to Pay Above Suggested",
+   "fieldtype": "Link",
+   "options": "Role"
+  },
+  {
+   "fieldname": "buyback_warehouse",
+   "label": "Buyback Warehouse",
+   "fieldtype": "Link",
+   "options": "Warehouse",
+   "description": "Where bought back pieces are held until returned or put back on sale."
+  },
+  {
+   "fieldname": "column_break_buyback_accounts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "buyback_payable_account",
+   "label": "Buyback Payable Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "description": "Liability the buyback price is owed to the customer on, until paid or used on a bill."
+  },
+  {
+   "fieldname": "buyback_margin_account",
+   "label": "Buyback Margin Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "description": "Income or expense the difference on return to the supplier is booked to."
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 09:12:30.932320",
+ "modified": "2026-12-23 09:19:02.221596",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "AuMMS Settings",
