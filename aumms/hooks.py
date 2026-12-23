@@ -191,6 +191,9 @@ doc_events = {
 	'Item Price':{
 		'validate': 'aumms.aumms.doc_events.item_price.check_is_purity'
 	},
+	'Journal Entry': {
+		'on_cancel': 'aumms.aumms.doctype.customer_scheme.customer_scheme.journal_entry_on_cancel'
+	},
 	'Payment Entry':{
 		'on_submit': 'aumms.aumms.doc_events.payment_entry.payment_entry_on_submit',
 		'on_cancel': 'aumms.aumms.doc_events.payment_entry.payment_entry_on_cancel'

@@ -1,0 +1,160 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 09:01:49.434079",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "plan_name",
+  "scheme_type",
+  "duration_months",
+  "min_instalment",
+  "column_break_benefit",
+  "mc_discount_percent",
+  "bonus_instalments",
+  "max_benefit",
+  "disabled",
+  "section_break_description",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "plan_name",
+   "label": "Plan Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "scheme_type",
+   "label": "Scheme Type",
+   "fieldtype": "Select",
+   "options": "Weight\nCash\nFamily",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Weight: each instalment buys metal at that day's board rate. Cash: the amount is saved as money. Family: a cash scheme several family members pay into."
+  },
+  {
+   "fieldname": "duration_months",
+   "label": "Duration (Months)",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "in_list_view": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "min_instalment",
+   "label": "Minimum Monthly Amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_benefit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mc_discount_percent",
+   "label": "Making Charge Discount (%)",
+   "fieldtype": "Percent",
+   "description": "Discount on the making charge when the scheme is redeemed. 100 = no making charge, 50 = half."
+  },
+  {
+   "fieldname": "bonus_instalments",
+   "label": "Bonus at Closure (Instalments)",
+   "fieldtype": "Float",
+   "non_negative": 1,
+   "description": "Bonus given on redemption, counted in monthly instalments (1 = one month's amount)."
+  },
+  {
+   "fieldname": "max_benefit",
+   "label": "Maximum Benefit",
+   "fieldtype": "Currency",
+   "non_negative": 1,
+   "description": "Limit on the making charge discount and bonus together. 0 = no limit."
+  },
+  {
+   "fieldname": "disabled",
+   "label": "Disabled",
+   "fieldtype": "Check"
+  },
+  {
+   "fieldname": "section_break_description",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "description",
+   "label": "Description",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-23 09:01:49.434079",
+ "modified_by": "Administrator",
+ "module": "AuMMS",
+ "name": "Scheme Plan",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "AuMMS Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:plan_name",
+ "naming_rule": "By fieldname",
+ "title_field": "plan_name",
+ "search_fields": "scheme_type",
+ "show_title_field_in_link": 0,
+ "track_changes": 1
+}

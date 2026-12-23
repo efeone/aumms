@@ -17,7 +17,13 @@
   "purity_uom",
   "board_rate_section",
   "create_board_rates_for_other_purities",
-  "board_rate_purities"
+  "board_rate_purities",
+  "scheme_section",
+  "scheme_deposit_account",
+  "scheme_grace_days",
+  "column_break_scheme",
+  "scheme_metal_item_type",
+  "scheme_metal_purity"
  ],
  "fields": [
   {
@@ -84,12 +90,48 @@
    "depends_on": "eval:doc.create_board_rates_for_other_purities",
    "mandatory_depends_on": "eval:doc.create_board_rates_for_other_purities",
    "description": "Purities of one metal that are priced from each other, e.g. 18k, 22k and 24k."
+  },
+  {
+   "fieldname": "scheme_section",
+   "fieldtype": "Section Break",
+   "label": "Schemes"
+  },
+  {
+   "fieldname": "scheme_deposit_account",
+   "label": "Scheme Deposit Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "description": "Liability account the instalments are held in until the scheme is redeemed."
+  },
+  {
+   "fieldname": "scheme_grace_days",
+   "label": "Instalment Grace Days",
+   "fieldtype": "Int",
+   "non_negative": 1,
+   "description": "A scheme turns Overdue when an instalment is unpaid this many days after its due date."
+  },
+  {
+   "fieldname": "column_break_scheme",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "scheme_metal_item_type",
+   "label": "Weight Scheme Metal",
+   "fieldtype": "Link",
+   "options": "Item Type",
+   "description": "A weight scheme instalment buys this metal at its board rate on the day it is paid."
+  },
+  {
+   "fieldname": "scheme_metal_purity",
+   "label": "Weight Scheme Purity",
+   "fieldtype": "Link",
+   "options": "Purity"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 08:57:15.036689",
+ "modified": "2026-12-23 09:01:49.434079",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "AuMMS Settings",

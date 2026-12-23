@@ -1,0 +1,107 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 09:01:49.434079",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "instalment_no",
+  "due_date",
+  "status",
+  "amount",
+  "paid_date",
+  "board_rate",
+  "metal_weight",
+  "mode_of_payment",
+  "journal_entry"
+ ],
+ "fields": [
+  {
+   "fieldname": "instalment_no",
+   "label": "No.",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "due_date",
+   "label": "Due Date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "columns": 2,
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Pending\nPaid",
+   "default": "Pending",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "amount",
+   "label": "Amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "paid_date",
+   "label": "Paid On",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "board_rate",
+   "label": "Board Rate",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "metal_weight",
+   "label": "Metal Weight",
+   "fieldtype": "Float",
+   "precision": "3",
+   "in_list_view": 1,
+   "columns": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "mode_of_payment",
+   "label": "Mode of Payment",
+   "fieldtype": "Link",
+   "options": "Mode of Payment",
+   "read_only": 1
+  },
+  {
+   "fieldname": "journal_entry",
+   "label": "Journal Entry",
+   "fieldtype": "Link",
+   "options": "Journal Entry",
+   "in_list_view": 1,
+   "columns": 2,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-23 09:01:49.434079",
+ "modified_by": "Administrator",
+ "module": "AuMMS",
+ "name": "Customer Scheme Instalment",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 0
+}

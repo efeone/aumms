@@ -1,0 +1,312 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 09:01:49.434079",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "customer",
+  "customer_name",
+  "column_break_plan",
+  "scheme_plan",
+  "scheme_type",
+  "duration_months",
+  "monthly_amount",
+  "column_break_status",
+  "start_date",
+  "maturity_date",
+  "status",
+  "section_break_members",
+  "members",
+  "section_break_instalments",
+  "instalments",
+  "section_break_totals",
+  "instalments_paid",
+  "total_paid",
+  "column_break_weight",
+  "metal_item_type",
+  "metal_purity",
+  "total_weight",
+  "average_rate",
+  "column_break_due",
+  "next_due_date",
+  "next_due_amount",
+  "section_break_remarks",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "SCH-.YY.-.#####",
+   "default": "SCH-.YY.-.#####",
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "label": "Customer Name",
+   "fieldtype": "Data",
+   "fetch_from": "customer.customer_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_plan",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "scheme_plan",
+   "label": "Scheme Plan",
+   "fieldtype": "Link",
+   "options": "Scheme Plan",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "scheme_type",
+   "label": "Scheme Type",
+   "fieldtype": "Data",
+   "fetch_from": "scheme_plan.scheme_type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "duration_months",
+   "label": "Duration (Months)",
+   "fieldtype": "Int",
+   "fetch_from": "scheme_plan.duration_months",
+   "read_only": 1
+  },
+  {
+   "fieldname": "monthly_amount",
+   "label": "Monthly Amount",
+   "fieldtype": "Currency",
+   "reqd": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "start_date",
+   "label": "Start Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "maturity_date",
+   "label": "Maturity Date",
+   "fieldtype": "Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Active\nOverdue\nMatured",
+   "default": "Active",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "section_break_members",
+   "fieldtype": "Section Break",
+   "label": "Family Members",
+   "depends_on": "eval:doc.scheme_type=='Family'"
+  },
+  {
+   "fieldname": "members",
+   "label": "Members",
+   "fieldtype": "Table",
+   "options": "Customer Scheme Member"
+  },
+  {
+   "fieldname": "section_break_instalments",
+   "fieldtype": "Section Break",
+   "label": "Instalments"
+  },
+  {
+   "fieldname": "instalments",
+   "label": "Instalments",
+   "fieldtype": "Table",
+   "options": "Customer Scheme Instalment",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_break_totals",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "instalments_paid",
+   "label": "Instalments Paid",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "total_paid",
+   "label": "Total Paid",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_weight",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "metal_item_type",
+   "label": "Metal",
+   "fieldtype": "Link",
+   "options": "Item Type",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.scheme_type=='Weight'"
+  },
+  {
+   "fieldname": "metal_purity",
+   "label": "Purity",
+   "fieldtype": "Link",
+   "options": "Purity",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.scheme_type=='Weight'"
+  },
+  {
+   "fieldname": "total_weight",
+   "label": "Metal Saved",
+   "fieldtype": "Float",
+   "precision": "3",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.scheme_type=='Weight'"
+  },
+  {
+   "fieldname": "average_rate",
+   "label": "Average Rate",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.scheme_type=='Weight'"
+  },
+  {
+   "fieldname": "column_break_due",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "next_due_date",
+   "label": "Next Due Date",
+   "fieldtype": "Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "next_due_amount",
+   "label": "Next Due Amount",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_break_remarks",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "remarks",
+   "label": "Remarks",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-23 09:01:49.434079",
+ "modified_by": "Administrator",
+ "module": "AuMMS",
+ "name": "Customer Scheme",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "AuMMS Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "title_field": "customer_name",
+ "show_title_field_in_link": 0,
+ "search_fields": "customer_name,scheme_plan,status",
+ "track_changes": 1
+}
