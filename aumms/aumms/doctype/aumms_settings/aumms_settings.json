@@ -14,7 +14,10 @@
   "column_break_2",
   "metal_ledger_purity",
   "default_warehouse",
-  "purity_uom"
+  "purity_uom",
+  "board_rate_section",
+  "create_board_rates_for_other_purities",
+  "board_rate_purities"
  ],
  "fields": [
   {
@@ -61,12 +64,32 @@
    "fieldtype": "Link",
    "label": "Purity UOM",
    "options": "UOM"
+  },
+  {
+   "fieldname": "board_rate_section",
+   "fieldtype": "Section Break",
+   "label": "Board Rate"
+  },
+  {
+   "fieldname": "create_board_rates_for_other_purities",
+   "fieldtype": "Check",
+   "label": "Create Board Rates for Other Purities",
+   "description": "On submitting a Board Rate for one of the purities below, the rates of the other purities are created for the same date and time as Rate ÷ its Purity % × the other Purity %."
+  },
+  {
+   "fieldname": "board_rate_purities",
+   "fieldtype": "Table MultiSelect",
+   "label": "Purities",
+   "options": "Board Rate Purity",
+   "depends_on": "eval:doc.create_board_rates_for_other_purities",
+   "mandatory_depends_on": "eval:doc.create_board_rates_for_other_purities",
+   "description": "Purities of one metal that are priced from each other, e.g. 18k, 22k and 24k."
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-09-07 16:05:46.058858",
+ "modified": "2026-12-23 08:57:15.036689",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "AuMMS Settings",
