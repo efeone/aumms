@@ -116,8 +116,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Work Station",
-   "options": "Workstation",
-   "reqd": 1
+   "options": "Workstation"
   },
   {
    "fieldname": "column_break_8lq7",
@@ -319,7 +318,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-30 12:52:23.000000",
+ "modified": "2026-12-30 12:59:56.000000",
  "modified_by": "Administrator",
  "module": "AuMMS Manufacturing",
  "name": "Jewellery Job Card",
