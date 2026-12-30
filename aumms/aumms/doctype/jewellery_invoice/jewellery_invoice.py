@@ -18,6 +18,7 @@ from frappe.utils import cint, flt, money_in_words, rounded
 class JewelleryInvoice(Document):
 	def validate(self):
 		self.set_item_amounts()
+		self.set_item_discounts()
 		self.set_taxes_and_charges()
 		self.set_total_amount()
 
@@ -300,6 +301,23 @@ class JewelleryInvoice(Document):
 					delivery_note_doc.cancel()
 			else:
 				frappe.throw('Delivery Note `{0}` not found!'.format(self.delivery_note))
+
+	def set_item_discounts(self):
+		''' Method to calculate the discount of each item and the total discount '''
+		for item in self.items:
+			amount = flt(item.amount)
+
+			if item.discount_type == 'Percentage':
+				item.discount_amount = flt(amount * flt(item.discount_percentage) / 100, 2)
+			elif item.discount_type == 'Amount':
+				item.discount_percentage = flt(flt(item.discount_amount) / amount * 100, 2) if amount else 0
+			else:
+				item.discount_percentage = 0
+				item.discount_amount = 0
+
+			item.amount_after_discount = amount - flt(item.discount_amount)
+
+		self.discount_amount = sum(flt(item.discount_amount) for item in self.items)
 
 def set_default_warehouse(target):
 	'''

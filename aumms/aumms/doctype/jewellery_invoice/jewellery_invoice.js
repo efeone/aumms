@@ -955,7 +955,12 @@ frappe.ui.form.on('Jewellery Invoice Item', {
 			if (!row.item_code) return;
 			
 			fetch_and_add_stone_details(frm, row);
-	}
+	},
+	discount_type: set_item_discount,
+	discount_percentage: set_item_discount,
+	discount_amount: set_item_discount,
+	amount: set_item_discount,
+	items_remove: set_total_discount
 });
 
 // Fetch stone details from AuMMS Item
@@ -1112,4 +1117,28 @@ function calculate_discounted_stone_charge_and_print(frm) {
 	let discount = total_stone_charge - frm.doc.custom_discount_final || 0;
 
 	frm.set_value("discount_amount", discount);
+}
+
+function set_item_discount(frm, cdt, cdn) {
+	const r = locals[cdt][cdn];
+
+	if (r.discount_type === 'Percentage') {
+		r.discount_amount = flt(flt(r.amount) * flt(r.discount_percentage) / 100, 2);
+	} else if (r.discount_type === 'Amount') {
+		r.discount_percentage = flt(r.amount)
+			? flt(flt(r.discount_amount) / flt(r.amount) * 100, 2) : 0;
+	} else {
+		r.discount_percentage = 0;
+		r.discount_amount = 0;
+	}
+	r.amount_after_discount = flt(r.amount) - flt(r.discount_amount);
+	frm.refresh_field('items');
+	set_total_discount(frm);
+}
+
+function set_total_discount(frm) {
+	const total = (frm.doc.items || []).reduce((t, i) => t + flt(i.discount_amount), 0);
+	frm.set_value('discount_amount', total).then(() => {
+		frm.trigger('sales_taxes_and_charges_template');
+	});
 }
