@@ -68,6 +68,10 @@ class JewelleryInvoice(Document):
 
 	def before_cancel(self):
 		''' Method to stop cancellation while settled Payment Entries are still open '''
+		# a Manufacturing Request keeps a link to the invoice that billed its piece and stays
+		# submitted, the piece being made either way. Cancelling the bill takes the request
+		# back off Completed in on_cancel rather than being blocked by that link.
+		self.ignore_linked_doctypes = tuple(getattr(self, 'ignore_linked_doctypes', None) or ()) + ('Manufacturing Request',)
 		payment_entries = frappe.get_all('Payment Entry', filters={
 			'jewellery_invoice': self.name,
 			'docstatus': 1
