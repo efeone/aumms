@@ -399,22 +399,27 @@ def increase_precision():
 @frappe.whitelist()
 def get_advances_payments_against_so(sales_order):
     ''' Method to get advance payments against SO based on date and Board Rate '''
-    query = '''
-        SELECT
-            pe.name as payment_entry,
-            pe.posting_date as posting_date,
-            per.allocated_amount as amount
-        FROM
-            `tabPayment Entry` as pe,
-            `tabPayment Entry Reference` as per
-        WHERE
-            pe.name = per.parent AND
-            per.reference_doctype = 'Sales Order' AND
-            per.reference_name = '{0}'
-        ORDER BY
-            pe.posting_date asc
-    '''.format(sales_order)
-    advances = frappe.db.sql(query, as_dict = 1)
+    if not sales_order:
+        return []
+    frappe.has_permission('Sales Order', 'read', sales_order, throw=True)
+
+    pe = frappe.qb.DocType('Payment Entry')
+    per = frappe.qb.DocType('Payment Entry Reference')
+    advances = (
+        frappe.qb.from_(pe)
+        .inner_join(per).on(pe.name == per.parent)
+        .select(
+            pe.name.as_('payment_entry'),
+            pe.posting_date.as_('posting_date'),
+            per.allocated_amount.as_('amount'),
+        )
+        .where(
+            (pe.docstatus == 1)
+            & (per.reference_doctype == 'Sales Order')
+            & (per.reference_name == sales_order)
+        )
+        .orderby(pe.posting_date)
+    ).run(as_dict=True)
     return advances
 
 @frappe.whitelist()
