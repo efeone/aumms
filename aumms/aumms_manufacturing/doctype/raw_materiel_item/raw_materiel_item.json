@@ -27,7 +27,7 @@
   },
   {
    "fieldname": "quantity",
-   "fieldtype": "Int",
+   "fieldtype": "Float",
    "in_list_view": 1,
    "label": "Quantity"
   },
@@ -36,13 +36,13 @@
    "fieldtype": "Float",
    "in_list_view": 1,
    "label": "Weight",
-   "precision": "1"
+   "precision": "3"
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2024-05-02 10:53:52.989753",
+ "modified": "2026-12-30 13:05:06.000000",
  "modified_by": "Administrator",
  "module": "AuMMS Manufacturing",
  "name": "Raw Materiel Item",
