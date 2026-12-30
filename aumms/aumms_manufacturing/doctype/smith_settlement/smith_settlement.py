@@ -23,6 +23,30 @@ class SmithSettlement(Document):
 		self.set_posting_time()
 		self.set_gold_weight()
 
+	def before_submit(self):
+		self.validate_work_done()
+
+	def validate_work_done(self):
+		"""
+			method to stop a smith being paid for work he has not handed back
+
+			A smith is paid for a stage once its job card is submitted, which is when the
+			piece comes back from him, so a settlement waits for that job card.
+		"""
+		if not self.manufacturing_request:
+			return
+		if not frappe.db.exists('Jewellery Job Card', {
+			'manufacturing_request': self.manufacturing_request,
+			'smith': self.smith,
+			'docstatus': 1
+		}):
+			frappe.throw(
+				_('{0} has no submitted Jewellery Job Card on {1}, so there is no finished work to settle yet.').format(
+					frappe.bold(self.smith), get_link_to_form('Manufacturing Request', self.manufacturing_request)
+				),
+				title = _('Work Not Handed Back')
+			)
+
 	def on_submit(self):
 		if self.mode_of_settlement == 'Gold':
 			self.settle_in_gold()
