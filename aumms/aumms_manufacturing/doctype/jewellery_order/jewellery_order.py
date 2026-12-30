@@ -11,15 +11,12 @@ class JewelleryOrder(Document):
 		self.calculate_available_item_totals()
 
 	def on_submit(self):
-		self.create_manufacturing_request()
-		self.jewellery_order_finished(finished = 1)
 		self.validate_jewellery_order_items()
+		self.create_manufacturing_request()
+		self.update_progress()
 
 	def on_cancel(self):
-		self.jewellery_order_finished(finished = 0)
-
-	def on_update(self):
-		self.out_for_delivery_check()
+		self.update_progress()
 
 	def before_insert(self):
 		self.update_jewellery_order_items()
@@ -100,33 +97,55 @@ class JewelleryOrder(Document):
 			frappe.throw(_('Manufacturing request for Jewellery Order {0} already exists'.format(self.name)))
 
 
-	def out_for_delivery_check(self):
-		if frappe.db.exists('Customer Jewellery Order', {'name': self.customer_jewellery_order, 'out_for_delivery': 0}):
-			customer_jewellery_order = frappe.get_doc('Customer Jewellery Order', self.customer_jewellery_order)
-			if customer_jewellery_order:
-				jewellery_order_list = frappe.db.sql("""
-					SELECT
-						name,
-						finished
-					FROM
-						`tabJewellery Order`
-					WHERE
-						customer_jewellery_order = %s
-				""", (self.customer_jewellery_order,), as_dict=True)
+	def update_progress(self):
+		"""
+			method to work out how far the order has got, and carry it up to the customer order
 
-				all_finished = all(jewellery_order['finished'] == 1 for jewellery_order in jewellery_order_list)
-				if all_finished:
-					frappe.db.set_value('Customer Jewellery Order', self.customer_jewellery_order, 'out_for_delivery', 1)
-				else:
-					frappe.db.set_value('Customer Jewellery Order', self.customer_jewellery_order, 'out_for_delivery', 0)
+			The order is made when every row not picked from stock has its request
+			submitted, and billed when every one of those requests is billed. It is read
+			off the requests each time rather than switched on and off a step at a time.
+		"""
+		status, finished = self.get_progress()
+		self.db_set({'status': status, 'finished': finished})
+		self.update_customer_jewellery_order()
 
-	def jewellery_order_finished(self, finished):
-		if frappe.db.exists('Customer Jewellery Order', self.customer_jewellery_order):
-			customer_jewellery_order = frappe.get_doc('Customer Jewellery Order', self.customer_jewellery_order)
-			if customer_jewellery_order:
-				updated = False
-				for item in customer_jewellery_order.order_items:
-					if item.item_category == self.category:
-						item.jewellery_order_finished = finished
-						frappe.db.set_value('Customer Jewellery Order Detail', item.name, 'jewellery_order_finished',finished)
-						break
+	def get_progress(self):
+		"""
+			method to read the order's status off its requests
+			output: tuple of the status and whether the order is made
+		"""
+		if self.docstatus == 0:
+			return 'Draft', 0
+		if self.docstatus == 2:
+			return 'Cancelled', 0
+
+		rows_to_make = [row.name for row in self.jewellery_order_items if not row.is_available]
+		requests = frappe.get_all(
+			'Manufacturing Request',
+			filters = {'jewellery_order': self.name, 'docstatus': ['<', 2]},
+			fields = ['jewellery_order_item', 'docstatus', 'status']
+		)
+		made = {request.jewellery_order_item for request in requests if request.docstatus == 1}
+		billed = {request.jewellery_order_item for request in requests if request.status == 'Completed'}
+		started = any(request.status in ('Manufacturing', 'Manufactured', 'Completed') for request in requests)
+
+		if all(row in made for row in rows_to_make):
+			if rows_to_make and all(row in billed for row in rows_to_make):
+				return 'Invoiced', 1
+			return 'Ready', 1
+		if started or made:
+			return 'In Manufacturing', 0
+		return 'Pending', 0
+
+	def update_customer_jewellery_order(self):
+		"""
+			method to flag the customer order row this order makes, and move that order on
+		"""
+		if not self.customer_jewellery_order or not frappe.db.exists('Customer Jewellery Order', self.customer_jewellery_order):
+			return
+		if self.customer_jewellery_order_item and frappe.db.exists('Customer Jewellery Order Detail', self.customer_jewellery_order_item):
+			frappe.db.set_value(
+				'Customer Jewellery Order Detail', self.customer_jewellery_order_item,
+				'jewellery_order_finished', self.finished
+			)
+		frappe.get_doc('Customer Jewellery Order', self.customer_jewellery_order).update_progress()

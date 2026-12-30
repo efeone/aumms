@@ -16,6 +16,7 @@
   "expected_making_charge",
   "expected_total_amount",
   "out_for_delivery",
+  "manufacturing_status",
   "order_item_details_section",
   "order_items",
   "amended_from"
@@ -90,6 +91,17 @@
    "read_only": 1
   },
   {
+   "fieldname": "manufacturing_status",
+   "fieldtype": "Select",
+   "label": "Manufacturing Status",
+   "options": "Pending\nIn Manufacturing\nReady\nInvoiced\nCancelled",
+   "default": "Pending",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "expected_total_amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
@@ -132,7 +144,7 @@
    "link_fieldname": "jewellery_order"
   }
  ],
- "modified": "2026-12-30 12:52:23.000000",
+ "modified": "2026-12-30 12:59:56.000000",
  "modified_by": "Administrator",
  "module": "AuMMS Manufacturing",
  "name": "Customer Jewellery Order",

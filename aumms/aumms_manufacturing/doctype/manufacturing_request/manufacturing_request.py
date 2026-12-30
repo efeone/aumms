@@ -32,11 +32,15 @@ class ManufacturingRequest(Document):
 		self.validate_stage_documents()
 		self.send_notification_to_owner()
 
+	def before_cancel(self):
+		# the bundles and job cards point at the request and stay submitted through its
+		# cancel, the request undoing the stock they fed. They are cancelled after it.
+		self.ignore_linked_doctypes = ('Raw Material Bundle', 'Jewellery Job Card', 'Metal Ledger Entry')
+
 	def on_update_after_submit(self):
 		self.mark_as_finished()
 
 	def on_submit(self):
-		self.mark_as_finished_in_jewellery_order()
 		self.manufacturing_request_finished(finished = 1)
 		self.manufacture_finished_good()
 		self.set_status()
@@ -397,6 +401,9 @@ class ManufacturingRequest(Document):
 				'stone_weight': stone.stone_weight,
 				'stone_charge': stone.stone_charge
 			})
+		# the invoice is a draft for the shop to finish with the customer, so a field a site
+		# has made mandatory, a branch say, is asked for when it is submitted and not here
+		invoice.flags.ignore_mandatory = True
 		invoice.insert(ignore_permissions = True)
 		set_invoice_weight_and_amount(invoice)
 
@@ -587,6 +594,17 @@ class ManufacturingRequest(Document):
 			moves on, the status being read off the request rather than set by hand.
 		"""
 		self.db_set('status', self.get_status())
+		self.update_jewellery_order_progress()
+
+	def update_jewellery_order_progress(self):
+		"""
+			method to carry the request's progress up to the order it was raised for
+
+			The Jewellery Order and the Customer Jewellery Order above it read how far they
+			have got off their requests, so they are worked out again each time a request moves.
+		"""
+		if self.jewellery_order and frappe.db.exists('Jewellery Order', self.jewellery_order):
+			frappe.get_doc('Jewellery Order', self.jewellery_order).update_progress()
 
 	def get_status(self):
 		"""
@@ -643,32 +661,15 @@ class ManufacturingRequest(Document):
 			for stage in self.manufacturing_stages
 		)
 
-	def mark_as_finished_in_jewellery_order(self):
-		if frappe.db.exists('Jewellery Order', self.jewellery_order):
-			jewellery_order_doc = frappe.get_doc('Jewellery Order', self.jewellery_order)
-			if self.docstatus == 1:
-				linked_manufacturing_requests = frappe.get_all(
-					'Manufacturing Request',
-					filters={'jewellery_order': self.jewellery_order},
-					fields=['name', 'docstatus']
-				)
-				all_submitted = all(mr['docstatus'] == 1 for mr in linked_manufacturing_requests)
-				if all_submitted:
-					frappe.db.set_value('Jewellery Order', self.jewellery_order, 'finished', 1)
-					frappe.db.commit()
-				else:
-					frappe.msgprint("Not all Manufacturing Requests are submitted yet.")
-
 	def manufacturing_request_finished(self, finished):
-		if frappe.db.exists('Jewellery Order', self.jewellery_order):
-			jewellery_order = frappe.get_doc('Jewellery Order', self.jewellery_order)
-			if jewellery_order:
-				updated = False
-				for item in jewellery_order.jewellery_order_items:
-					if item.weight == self.expected_weight:
-						item.manufacturing_request_finished = finished
-						frappe.db.set_value('Jewellery Order Item', item.name, 'manufacturing_request_finished', finished)
-						break
+		"""
+			method to flag the order row this request makes as made, or as not made again
+
+			The request carries the name of the row it was raised for, so two rows of the
+			same weight are never taken for one another.
+		"""
+		if self.jewellery_order_item and frappe.db.exists('Jewellery Order Item', self.jewellery_order_item):
+			frappe.db.set_value('Jewellery Order Item', self.jewellery_order_item, 'manufacturing_request_finished', finished)
 
 	@frappe.whitelist()
 	def update_previous_stage(self, idx):
@@ -731,7 +732,6 @@ class ManufacturingRequest(Document):
 				new_jewellery_job_card.is_last_stage = 1
 			new_jewellery_job_card.flags.ignore_mandatory = True
 			new_jewellery_job_card.save(ignore_permissions=True)
-			frappe.db.set_value('Jewellery Job Card', self.manufacturing_request, 'product',self.product)
 			frappe.db.set_value(stage.doctype, stage.name, 'job_card_created', 1)
 			# the row this request holds is the one the status is read off, and the value was
 			# written to the stage row on its own
