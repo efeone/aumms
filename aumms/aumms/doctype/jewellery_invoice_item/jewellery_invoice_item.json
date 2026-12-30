@@ -33,6 +33,9 @@
   "amount",
   "amount_with_out_making_charge",
   "net_amount_with_out_making_charge",
+  "discount_type",
+  "discount_percentage",
+  "discount_amount",
   "making_charge_section_section",
   "making_charge_based_on",
   "is_fixed_making_charge",
@@ -300,12 +303,33 @@
    "fieldtype": "Float",
    "label": "Qty",
    "read_only": 1
+  },
+  {
+   "fieldname": "discount_type",
+   "fieldtype": "Select",
+   "label": "Discount Type",
+   "options": "\nPercentage\nAmount"
+  },
+  {
+   "fieldname": "discount_percentage",
+   "fieldtype": "Percent",
+   "label": "Discount Percentage",
+   "mandatory_depends_on": "eval:doc.discount_type == 'Percentage'",
+   "read_only_depends_on": "eval:doc.discount_type == 'Amount' || !doc.discount_type"
+  },
+  {
+   "fieldname": "discount_amount",
+   "fieldtype": "Currency",
+   "label": "Discount Amount",
+   "mandatory_depends_on": "eval:doc.discount_type == 'Amount'",
+   "read_only_depends_on": "eval:doc.discount_type == 'Percentage' || !doc.discount_type"
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-09-06 17:59:02.171744",
+ "modified": "2026-12-30 16:19:44.553815",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Jewellery Invoice Item",
