@@ -66,7 +66,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-31 10:17:51.229168",
+ "modified": "2026-12-31 10:31:49.474590",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "AuMMS Settings",
@@ -123,6 +123,13 @@
    "print": 1,
    "read": 1,
    "role": "Design Analyst"
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "AuMMS Manager",
+   "write": 1
   }
  ],
  "row_format": "Dynamic",

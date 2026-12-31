@@ -112,7 +112,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-31 10:17:51.229168",
+ "modified": "2026-12-31 10:29:49.573046",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Board Rate",
@@ -120,6 +120,8 @@
  "owner": "Administrator",
  "permissions": [
   {
+   "amend": 1,
+   "cancel": 1,
    "create": 1,
    "delete": 1,
    "email": 1,
@@ -133,6 +135,8 @@
    "write": 1
   },
   {
+   "amend": 1,
+   "cancel": 1,
    "create": 1,
    "delete": 1,
    "email": 1,
@@ -142,6 +146,7 @@
    "report": 1,
    "role": "AuMMS Manager",
    "share": 1,
+   "submit": 1,
    "write": 1
   },
   {
