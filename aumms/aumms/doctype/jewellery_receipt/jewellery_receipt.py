@@ -1,9 +1,25 @@
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 class JewelleryReceipt(Document):
 
 	def autoname(self):
+		"""
+		Set a unique item code by checking existing AuMMS Items and current item details.
+		"""
+		self.set_item_codes()
+
+	def before_insert(self):
+		# Frappe names an amended copy from the original and skips autoname, so the rows would
+		# keep the item codes of the cancelled receipt. Those items still exist (disabled), so
+		# the copy needs fresh codes or creating its items fails.
+		if self.amended_from:
+			for item_detail in self.get("item_details"):
+				item_detail.item_code = None
+			self.set_item_codes()
+
+	def set_item_codes(self):
 		"""
 		Set a unique item code by checking existing AuMMS Items and current item details.
 		"""
@@ -42,8 +58,71 @@ class JewelleryReceipt(Document):
 
 	def on_submit(self):
 		self.create_item()
-		self.create_purchase_receipt()
-		self.make_form_read_only(['aumms_item', 'purchase_receipt', 'metal_ledger'])
+		purchase_receipt = self.create_purchase_receipt()
+		self.db_set('purchase_receipt', purchase_receipt)
+		self.make_form_read_only(['aumms_item', 'metal_ledger'])
+
+	def before_cancel(self):
+		''' Method to stop the cancel before anything is undone if the goods can no longer be reversed '''
+		purchase_receipt = self.get_purchase_receipt()
+		if purchase_receipt:
+			purchase_invoices = frappe.get_all('Purchase Invoice Item', filters={
+				'purchase_receipt': purchase_receipt,
+				'docstatus': 1
+			}, pluck='parent', distinct=True)
+			if purchase_invoices:
+				frappe.throw(_('Cancel Purchase Invoice {0} made against Purchase Receipt {1} before cancelling this Jewellery Receipt.').format(
+					', '.join(purchase_invoices), purchase_receipt))
+
+		item_codes = [row.item_code for row in self.get('item_details') if row.item_code]
+		if item_codes:
+			moved = frappe.get_all('Stock Ledger Entry', filters={
+				'item_code': ['in', item_codes],
+				'is_cancelled': 0,
+				'voucher_no': ['!=', purchase_receipt or '']
+			}, fields=['item_code', 'voucher_type', 'voucher_no'], limit=1)
+			if moved:
+				frappe.throw(_('Item {0} is already used in {1} {2}, so this Jewellery Receipt cannot be cancelled.').format(
+					moved[0].item_code, moved[0].voucher_type, moved[0].voucher_no))
+
+	def on_cancel(self):
+		''' Method to undo what the receipt made: its Purchase Receipt and the items '''
+		purchase_receipt = self.get_purchase_receipt()
+		if purchase_receipt and frappe.db.get_value('Purchase Receipt', purchase_receipt, 'docstatus') == 1:
+			# cancelled with the user's own rights, the Purchase Receipt cancel reverses stock,
+			# accounts and the metal ledger
+			frappe.get_doc('Purchase Receipt', purchase_receipt).cancel()
+		self.disable_items()
+
+	def get_purchase_receipt(self):
+		'''
+			Method to get the Purchase Receipt this receipt made
+
+			Receipts made before the link was stored are matched through their item codes,
+			which are unique to each piece.
+		'''
+		if self.get('purchase_receipt'):
+			return self.purchase_receipt
+		item_codes = [row.item_code for row in self.get('item_details') if row.item_code]
+		if not item_codes:
+			return None
+		purchase_receipts = frappe.get_all('Purchase Receipt Item', filters={
+			'item_code': ['in', item_codes],
+			'docstatus': 1
+		}, pluck='parent', distinct=True)
+		purchase_receipts = [name for name in purchase_receipts
+			if frappe.db.get_value('Purchase Receipt', name, 'supplier') == self.supplier]
+		return purchase_receipts[0] if len(purchase_receipts) == 1 else None
+
+	def disable_items(self):
+		''' Method to disable the AuMMS Items and Items made by the receipt, kept for their history '''
+		for row in self.get('item_details'):
+			if not row.item_code:
+				continue
+			if frappe.db.exists('AuMMS Item', row.item_code):
+				frappe.db.set_value('AuMMS Item', row.item_code, 'disabled', 1)
+			if frappe.db.exists('Item', row.item_code):
+				frappe.db.set_value('Item', row.item_code, 'disabled', 1)
 
 	def validate_date(self):
 		self.calculate_item_details()
@@ -113,6 +192,7 @@ class JewelleryReceipt(Document):
 		purchase_receipt.insert(ignore_permissions=True)
 		purchase_receipt.submit()
 		frappe.msgprint('Purchase Receipt created.', indicator="green", alert=1)
+		return purchase_receipt.name
 
 	@frappe.whitelist()
 	def calculate_item_details(self):

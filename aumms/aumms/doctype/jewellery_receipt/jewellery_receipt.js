@@ -29,6 +29,10 @@ frappe.ui.form.on("Jewellery Receipt", {
     hide_item_details_add_row(frm);
   },
   onload: function (frm) {
+    // an amended copy must not keep the cancelled receipt's Purchase Receipt, it makes its own on submit
+    if (frm.is_new() && frm.doc.amended_from && frm.doc.purchase_receipt) {
+      frm.set_value("purchase_receipt", null);
+    }
     frm.fields_dict["item_wise_stone_details"].grid.cannot_add_rows = true;
     frm.refresh_field("item_wise_stone_details");
   },
