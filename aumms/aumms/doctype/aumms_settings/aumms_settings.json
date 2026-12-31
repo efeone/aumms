@@ -66,7 +66,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-09-07 16:05:46.058858",
+ "modified": "2026-12-31 10:17:51.229168",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "AuMMS Settings",
@@ -81,6 +81,48 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Sales User"
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Stock User"
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Sales Officer"
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Supervisor"
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Head of Smith"
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Smith"
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Design Analyst"
   }
  ],
  "row_format": "Dynamic",
