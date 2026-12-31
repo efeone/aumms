@@ -119,6 +119,9 @@ def supervisor_user_query(doctype, txt, searchfield, start, page_len, filters):
 
 @frappe.whitelist()
 def create_design_request(design_analysis):
+    # The Design Request is saved with ignore_permissions, so the rights are checked here
+    frappe.has_permission('Design Analysis', 'read', design_analysis, throw=True)
+    frappe.has_permission('Design Request', 'create', throw=True)
     doc = frappe.get_doc('Design Analysis', design_analysis)
     if doc.dr_required_check == 1:
         for design_detail in doc.design_details:

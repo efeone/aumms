@@ -174,6 +174,10 @@ class AuMMSItem(Document):
 @frappe.whitelist()
 def create_opening_stock_from_list(item_list_json):
     item_list = json.loads(item_list_json)
+    # Check before queueing, so the user is told now and not in a failed background job
+    frappe.has_permission("Stock Reconciliation", "create", throw=True)
+    for item in item_list:
+        frappe.has_permission("AuMMS Item", "read", item, throw=True)
     frappe.enqueue(
         create_opening_stock,
         queue="default",
@@ -191,6 +195,9 @@ def create_opening_stock(item_list, board_rate=None):
     """
     Function to create Opening Stock 
     """
+    # The Stock Reconciliation is inserted with ignore_permissions, so the rights are checked here
+    frappe.has_permission("Stock Reconciliation", "create", throw=True)
+    frappe.has_permission("AuMMS Item", "read", item_list, throw=True)
 
     warehouse = frappe.db.exists("Warehouse", {"name": ["like", "%Stores%"]})
     account = frappe.db.exists("Account", {"name": ["like", "%Temporary Opening%"]})

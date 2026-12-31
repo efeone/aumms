@@ -516,9 +516,15 @@ def create_purchase_receipt(source_name, supplier, target_doc=None):
 	frappe.db.commit()
 	return target_doc.name
 
+def check_rights(doctype, rights, docname=None):
+	''' Method to stop the call unless the user has every right in `rights` on the doctype or document '''
+	for right in rights:
+		frappe.has_permission(doctype, right, docname, throw=True)
+
 @frappe.whitelist()
 def recalculate_settlement(jewellery_invoice):
 	''' Method to recalculate the settlement of a Jewellery Invoice from its linked documents '''
+	check_rights('Jewellery Invoice', ['read'], jewellery_invoice)
 	frappe.get_doc('Jewellery Invoice', jewellery_invoice).update_settlement()
 
 def backfill_settlement():
@@ -600,6 +606,9 @@ def create_payment_entry(mode_of_payment, amount, docname, posting_date=None, re
 		frappe.throw(_('Jewellery Invoice `{0}` not found!').format(docname))
 	if not frappe.db.exists('Mode of Payment', mode_of_payment):
 		frappe.throw(_('Mode of Payment `{0}` not found!').format(mode_of_payment))
+	# The entry is inserted with ignore_permissions, so the rights are checked here
+	check_rights('Jewellery Invoice', ['write'], docname)
+	check_rights('Payment Entry', ['create', 'submit'])
 
 	doc = frappe.get_doc('Jewellery Invoice', docname)
 	if doc.docstatus != 1:
@@ -671,6 +680,13 @@ def create_sales_invoice(source_name, jewellery_invoice, sales_taxes_and_charges
 	#Ledger Entries, leaving a submitted invoice that books the revenue but never moves the stock.
 	update_stock = cint(update_stock)
 	keep_metal_ledger = cint(keep_metal_ledger)
+
+	# The invoice is saved with ignore_permissions, so the rights are checked here
+	check_rights('Jewellery Invoice', ['write'], jewellery_invoice)
+	check_rights('Sales Order', ['read'], source_name)
+	check_rights('Sales Invoice', ['create', 'submit'])
+	if frappe.db.get_value('Jewellery Invoice', jewellery_invoice, 'sales_order') != source_name:
+		frappe.throw(_('Sales Order {0} does not belong to Jewellery Invoice {1}.').format(source_name, jewellery_invoice))
 
 	def postprocess(source, target):
 		set_missing_values(source, target)
