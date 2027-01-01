@@ -189,6 +189,18 @@ def moves_metal(doc):
 
     return True
 
+def get_metal_aumms_item(item_code):
+    """
+        method to get the AuMMS Item of a row that moves metal
+        output: AuMMS Item doc, or None for a row that is not metal
+
+        Only an AuMMS Item with a purity is metal. Other rows on the same voucher, like a
+        packing charge or a stone, have no place on the metal ledger.
+    """
+    if not item_code or not frappe.db.get_value('AuMMS Item', item_code, 'purity'):
+        return None
+    return frappe.get_doc('AuMMS Item', item_code)
+
 @frappe.whitelist()
 def create_metal_ledger_entries(doc, method=None):
     """
