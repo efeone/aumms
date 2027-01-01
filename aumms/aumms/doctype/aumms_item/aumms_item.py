@@ -168,7 +168,6 @@ class AuMMSItem(Document):
         elif frappe.db.exists("Item", item):
             # case of updating existing Item
             item_doc.save(ignore_permissions=True)
-        frappe.db.commit()
 
 
 @frappe.whitelist()
