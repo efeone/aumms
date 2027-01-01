@@ -169,14 +169,14 @@
    "fieldname": "making_charge",
    "fieldtype": "Currency",
    "label": "Making Charge",
-   "read_only_depends_on": "eval: doc.making_charge_based_on == 'Percentage'"
+   "read_only_depends_on": "eval:doc.making_charge_based_on"
   },
   {
    "depends_on": "eval: doc.type != \"\"",
    "fieldname": "rate",
    "fieldtype": "Currency",
    "label": "Rate",
-   "read_only_depends_on": "eval:doc.customer_type == 'Individual'"
+   "read_only_depends_on": "eval:doc.gold_weight || doc.customer_type == 'Individual'"
   },
   {
    "columns": 1,
@@ -305,7 +305,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-09-06 17:59:02.171744",
+ "modified": "2027-01-01 09:36:29.768297",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Jewellery Invoice Item",

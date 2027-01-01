@@ -59,7 +59,7 @@ class PurityConversionTool(Document):
 		hand_uom = self.uom_of_gold_in_hand
 		need_uom = self.uom_of_gold_to_be_obtained
 
-		if hand_gold and hand_gold and need_purity and hand_uom and need_uom:
+		if hand_gold and hand_purity and need_purity and hand_uom and need_uom:
 			gold_weight = hand_gold * (hand_purity/need_purity)
 			alloy_weight = hand_gold - gold_weight
 
@@ -80,8 +80,10 @@ class PurityConversionTool(Document):
 @frappe.whitelist()
 def get_metal_ledger_entries(party_type, party, item_type, purity):
 	''' Method to get Metal Ledger Entries '''
+	# the entries are shown on the tool, so the user needs the tool
+	frappe.has_permission('Purity Conversion Tool', 'read', throw=True)
 	field_list = ['name', 'voucher_type', 'item_code', 'item_name', 'voucher_type', 'in_qty', 'out_qty', 'stock_uom', 'purity', 'purity_percentage']
-	party_link = get_party_link_if_exist(party_type, party)
+	party_link = get_party_link_if_exist(party_type, party, throw=False)
 	if party_link:
 		filters = { 'party_link': party_link,  'item_type':item_type , 'is_cancelled': 0 }
 	else:

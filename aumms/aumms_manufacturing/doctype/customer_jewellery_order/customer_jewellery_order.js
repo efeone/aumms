@@ -74,6 +74,9 @@ frappe.ui.form.on("Customer Jewellery Order Detail", {
     //The weight uom is the purity uom the business weighs its metal in
     if(frm.__purity_uom){
       frappe.model.set_value(cdt, cdn, 'weight_uom', frm.__purity_uom);
+      //The stock uom is a purity uom too, so a new row starts from the same one
+      //instead of the site's default stock uom, which is not a purity uom
+      frappe.model.set_value(cdt, cdn, 'stock_uom', frm.__purity_uom);
     }
   },
   amount: function(frm, cdt, cdn){
@@ -112,12 +115,8 @@ function calculate_amount(frm, cdt, cdn){
   else {
     frappe.model.set_value(cdt, cdn, 'amount_without_making_charge', 0);
   }
-  if(child.making_chargein_percentage && child.amount_without_making_charge){
-    frappe.model.set_value(cdt, cdn, 'amount', child.amount_without_making_charge + (child.making_chargein_percentage/100));
-  }
-  else{
-    frappe.model.set_value(cdt, cdn, 'amount', 0);
-  }
+  // the making charge is a percentage of the metal value, and without one the amount is the metal value
+  frappe.model.set_value(cdt, cdn, 'amount', flt(child.amount_without_making_charge) * (1 + flt(child.making_chargein_percentage) / 100));
   frm.refresh_field('order_item');
 }
 
@@ -128,7 +127,8 @@ function calculate_totals(frm , cdt, cdn) {
   frm.doc.order_items.forEach(function (d) {
     total_weightage += d.weight * d.qty;
     total_amount += d.amount;
-    total_making_charge = d.making_chargein_percentage;
+    // the making charge of every line, not the percentage of the last one
+    total_making_charge += flt(d.amount_without_making_charge) * flt(d.making_chargein_percentage) / 100;
 
   });
   frm.set_value("expected_total_weight", total_weightage);

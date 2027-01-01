@@ -29,6 +29,10 @@ frappe.ui.form.on("Jewellery Receipt", {
     hide_item_details_add_row(frm);
   },
   onload: function (frm) {
+    // an amended copy must not keep the cancelled receipt's Purchase Receipt, it makes its own on submit
+    if (frm.is_new() && frm.doc.amended_from && frm.doc.purchase_receipt) {
+      frm.set_value("purchase_receipt", null);
+    }
     frm.fields_dict["item_wise_stone_details"].grid.cannot_add_rows = true;
     frm.refresh_field("item_wise_stone_details");
   },
@@ -207,8 +211,9 @@ frappe.ui.form.on("Jewellery Item Receipt", {
   making_chargein_percentage: function (frm, cdt, cdn) {
     let d = locals[cdt][cdn];
     if (d.amount_without_making_charge && d.making_chargein_percentage) {
+      // making charge is on the gold, the stones are charged on their own
       let making_charge =
-        d.amount_without_making_charge * (d.making_chargein_percentage / 100);
+        d.gold_weight * frm.doc.board_rate * (d.making_chargein_percentage / 100);
       frappe.model.set_value(cdt, cdn, "making_charge", making_charge);
     }
   },
@@ -472,7 +477,7 @@ function update_stone_weight_and_charge(frm) {
     item.stone_charge = 0;
   });
   frm.doc.item_wise_stone_details.forEach((stone_row) => {
-    let parent_row = frm.doc.item_details.find((item) => item.idx === stone_row.reference);
+    let parent_row = frm.doc.item_details.find((item) => String(item.idx) === String(stone_row.reference));
     if (parent_row) {
       parent_row.stone_weight_gold_weight_uom += stone_row.stone_weight;
       parent_row.stone_charge += stone_row.rate * stone_row.stone_weight;

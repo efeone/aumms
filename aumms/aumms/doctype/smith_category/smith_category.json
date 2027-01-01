@@ -26,7 +26,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2024-02-01 12:38:04.139475",
+ "modified": "2026-12-31 10:17:51.229168",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Smith Category",
@@ -68,6 +68,20 @@
    "role": "AuMMS Manager",
    "share": 1,
    "write": 1
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Supervisor"
+  },
+  {
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Smith"
   }
  ],
  "sort_field": "modified",

@@ -5,6 +5,7 @@ app_publisher = "efeone"
 app_description = "AuMMS is an Frappe App to facilitate the Operations in Gold Manufacturing"
 app_email = "info@efeone.com"
 app_license = "MIT"
+required_apps = ["erpnext"]
 
 # Includes in <head>
 # ------------------
@@ -157,16 +158,20 @@ doc_events = {
 	'Item': {
         'validate': 'aumms.aumms.doc_events.item.validate_item',
 		'before_save': [
+			'aumms.aumms.doc_events.item.update_uoms_table',
 			'aumms.aumms.doc_events.item.check_conversion_factor_for_uom',
 			'aumms.aumms.doc_events.item.create_qr'
-		],
-		'on_update': 'aumms.aumms.doc_events.item.update_uoms_table'
+		]
 	},
 	'Purchase Receipt': {
 		'on_submit': [
 			'aumms.aumms.utils.create_metal_ledger_entries',
 			'aumms.aumms.doc_events.purchase_receipt.purchase_receipt_on_submit'
 			],
+		'on_cancel': 'aumms.aumms.utils.cancel_metal_ledger_entries'
+	},
+	'Purchase Invoice': {
+		'on_submit': 'aumms.aumms.utils.create_metal_ledger_entries',
 		'on_cancel': 'aumms.aumms.utils.cancel_metal_ledger_entries'
 	},
 	'Sales Invoice': {

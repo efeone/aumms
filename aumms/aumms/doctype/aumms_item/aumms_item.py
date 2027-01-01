@@ -4,8 +4,10 @@
 import json
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import flt, getdate
+from erpnext.stock.doctype.item.item import get_uom_conv_factor
 from aumms.aumms.doc_events.item import create_qr
 from frappe.utils import strip
 
@@ -95,20 +97,36 @@ class AuMMSItem(Document):
 
     def validate_gross_wt_stone_wt_and_charge(self):
         """Method to validate AuMMS Item calculate missing wrt to Item Name"""
-        if self.has_stone and (not self.stone_weight or self.stone_charge):
+        for fieldname in ("gold_weight", "stone_weight", "weight_per_unit"):
+            if flt(self.get(fieldname)) < 0:
+                frappe.throw(_("{0} cannot be negative.").format(self.meta.get_label(fieldname)))
+        for row in self.stone_details:
+            if flt(row.stone_weight) < 0:
+                frappe.throw(_("Row {0}: Stone Weight cannot be negative.").format(row.idx))
+
+        # totals are worked out on every save, so an import or an API edit keeps them right
+        stone_weight_in_weight_uom = flt(self.stone_weight)
+        if self.has_stone and self.stone_details:
             stone_charge = 0
             stone_weight = 0
+            stone_weight_in_weight_uom = 0
             for item in self.stone_details:
-                stone_charge = +stone_charge + item.stone_charge
-                stone_weight = +stone_weight + item.stone_weight
+                stone_charge = +stone_charge + flt(item.stone_charge)
+                stone_weight = +stone_weight + flt(item.stone_weight)
+                stone_weight_in_weight_uom += flt(item.stone_weight) * self.get_stone_conversion_factor(item.item_name)
             self.stone_weight = stone_weight
             self.stone_charge = stone_charge
 
-        if not self.weight_per_unit:
-            if self.has_stone and self.gold_weight and self.stone_weight:
-                self.weight_per_unit = self.gold_weight + self.stone_weight
-            elif not self.has_stone and self.gold_weight:
-                self.weight_per_unit = self.gold_weight
+        if self.gold_weight:
+            # a stone weighed in carat is turned to the gold weight uom before it is added
+            self.weight_per_unit = flt(self.gold_weight) + (stone_weight_in_weight_uom if self.has_stone else 0)
+
+    def get_stone_conversion_factor(self, stone_item):
+        """Method to get the factor that turns a stone's weight into the weight uom of this item"""
+        stone_uom = stone_item and frappe.db.get_value("AuMMS Item", stone_item, "weight_uom")
+        if not stone_uom or not self.weight_uom or stone_uom == self.weight_uom:
+            return 1
+        return flt(get_uom_conv_factor(stone_uom, self.weight_uom)) or 1
 
     def validate_item_code(self):
         """Method to validate AuMMS Item Code wrt to Item Code"""
@@ -168,12 +186,16 @@ class AuMMSItem(Document):
         elif frappe.db.exists("Item", item):
             # case of updating existing Item
             item_doc.save(ignore_permissions=True)
-        frappe.db.commit()
 
 
 @frappe.whitelist()
 def create_opening_stock_from_list(item_list_json):
     item_list = json.loads(item_list_json)
+    # Check before queueing, so the user is told now and not in a failed background job
+    frappe.has_permission("Stock Reconciliation", "create", throw=True)
+    for item in item_list:
+        frappe.has_permission("AuMMS Item", "read", item, throw=True)
+    validate_opening_stock(item_list)
     frappe.enqueue(
         create_opening_stock,
         queue="default",
@@ -191,6 +213,15 @@ def create_opening_stock(item_list, board_rate=None):
     """
     Function to create Opening Stock 
     """
+    # The list view sends many items, the form one
+    if isinstance(item_list, str):
+        item_list = [item_list]
+
+    # The Stock Reconciliation is inserted with ignore_permissions, so the rights are checked here
+    frappe.has_permission("Stock Reconciliation", "create", throw=True)
+    for item in item_list:
+        frappe.has_permission("AuMMS Item", "read", item, throw=True)
+    validate_opening_stock(item_list)
 
     warehouse = frappe.db.exists("Warehouse", {"name": ["like", "%Stores%"]})
     account = frappe.db.exists("Account", {"name": ["like", "%Temporary Opening%"]})
@@ -199,8 +230,6 @@ def create_opening_stock(item_list, board_rate=None):
         frappe.throw("Required Warehouse or Account not found.")
 
     current_date = getdate()
-    
-    aumms_item = frappe.get_doc("AuMMS Item", item_list)
 
     # Fetch the actual board rate value using the `board_rate` field from the selected Board Rate document
     if board_rate:
@@ -212,18 +241,22 @@ def create_opening_stock(item_list, board_rate=None):
     try:
         doc = frappe.new_doc("Stock Reconciliation")
         doc.purpose = "Opening Stock"
+        # the opening gold has to reach the metal ledger when the reconciliation is submitted
+        doc.keep_metal_ledger = 1
         doc.expense_account = account
         doc.date = current_date
 
-        doc.append(
-            "items",
-            {
-                "item_code": aumms_item.item_code,
-                "warehouse": warehouse,
-                "qty": 1,
-                "valuation_rate": board_rate * aumms_item.gold_weight,
-            },
-        )
+        for item in item_list:
+            aumms_item = frappe.get_doc("AuMMS Item", item)
+            doc.append(
+                "items",
+                {
+                    "item_code": aumms_item.item_code,
+                    "warehouse": warehouse,
+                    "qty": 1,
+                    "valuation_rate": board_rate * aumms_item.gold_weight,
+                },
+            )
         
         
         doc.insert(ignore_permissions=True)
@@ -231,4 +264,14 @@ def create_opening_stock(item_list, board_rate=None):
 
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Opening Stock Creation Error")
-        frappe.throw("An error occurred while creating the Opening Stock: {0}").format(str(e))
+        frappe.throw(_("An error occurred while creating the Opening Stock: {0}").format(str(e)))
+
+
+def validate_opening_stock(item_list):
+    ''' Method to stop a second opening stock for a piece that is already in stock or has one '''
+    for item in item_list:
+        item_code = frappe.db.get_value("AuMMS Item", item, "item_code") or item
+        if frappe.db.exists("Stock Ledger Entry", {"item_code": item_code, "is_cancelled": 0}) or frappe.db.exists(
+            "Stock Reconciliation Item", {"item_code": item_code, "docstatus": ["<", 2]}
+        ):
+            frappe.throw(_("Item {0} already has stock or an Opening Stock entry.").format(item_code))

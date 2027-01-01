@@ -243,6 +243,8 @@ let calculate_stone_weight_and_charge = function(frm){
 
 frappe.ui.form.on('AuMMS Item', {
   refresh: function(frm) {
+          // a new item is saved first, opening stock is only for a saved item
+          if (frm.is_new()) return;
           frm.page.set_primary_action(__('Create'), function() {
               // Remove any existing "Create Opening Stock" button
               frm.remove_custom_button('Create Opening Stock');

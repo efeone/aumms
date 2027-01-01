@@ -16,10 +16,44 @@ from frappe.utils import cint, flt, money_in_words, rounded
 
 
 class JewelleryInvoice(Document):
+	def before_insert(self):
+		# an amended copy carries the state of the cancelled one, it starts over instead
+		if self.amended_from:
+			for fieldname in ('sales_order', 'sales_invoice', 'delivery_note', 'purchase_receipt', 'purchase_invoice'):
+				self.set(fieldname, None)
+			self.delivered = 0
+			self.paid_amount = 0
+			self.outstanding_amount = 0
+			self.status = 'Estimate'
+
 	def validate(self):
 		self.set_item_amounts()
 		self.set_taxes_and_charges()
 		self.set_total_amount()
+		self.set_weight_and_old_gold_totals()
+
+	def before_submit(self):
+		self.validate_old_gold_purchase_setup()
+
+	def validate_old_gold_purchase_setup(self):
+		'''
+			Method to tell the user up front what the old gold purchase needs, instead of
+			failing part way through the submit
+
+			A customer without a common party gets a Supplier and a Party Link made on submit,
+			which needs the default Supplier Group and the rights to create them.
+		'''
+		if self.transaction_type not in ['Purchase', 'Exchange'] or not self.customer:
+			return
+		if not frappe.db.get_single_value('Accounts Settings', 'enable_common_party_accounting'):
+			frappe.throw(_('Enable Common Party Accounting in Accounts Settings to settle {0} transactions.').format(self.transaction_type))
+		if get_party_link_if_exist('Customer', self.customer):
+			return
+		if not frappe.db.get_single_value('Buying Settings', 'supplier_group'):
+			frappe.throw(_('Set the Default Supplier Group in Buying Settings, a Supplier is made for {0} to buy the old gold.').format(self.customer))
+		for doctype in ('Supplier', 'Party Link'):
+			if not frappe.has_permission(doctype, 'create'):
+				frappe.throw(_('{0} has no common party account yet, and you have no right to create a {1} for it. Ask an Accounts User to submit this invoice.').format(self.customer, _(doctype)))
 
 	def on_submit(self):
 		''' Method to Create Sales Order & Purchase Order and link them with Jewellery Invoice '''
@@ -35,11 +69,11 @@ class JewelleryInvoice(Document):
 			supplier = create_common_party_and_supplier(self.customer)
 			if not supplier:
 				frappe.throw("Something went wrong while creating Common Party!")
+			self.validate_common_party_settlement(supplier)
 			purchase_receipt = create_purchase_receipt(self.name, supplier)
 			if purchase_receipt:
 				frappe.db.set_value(self.doctype, self.name, 'purchase_receipt', purchase_receipt)
 				self.reload()
-				self.validate_common_party_settlement(supplier)
 			else:
 				frappe.throw("Something went wrong while creating Puchase Receipt, Please try again!")
 
@@ -47,6 +81,8 @@ class JewelleryInvoice(Document):
 		# back to the database, so reload before the totals are read off self.
 		self.reload()
 		self.update_settlement()
+		#The piece is billed now, so the request that made it moves to Completed
+		self.update_manufacturing_request_status()
 
 	def validate_common_party_settlement(self, supplier):
 		'''
@@ -68,6 +104,10 @@ class JewelleryInvoice(Document):
 
 	def before_cancel(self):
 		''' Method to stop cancellation while settled Payment Entries are still open '''
+		# a Manufacturing Request keeps a link to the invoice that billed its piece and stays
+		# submitted, the piece being made either way. Cancelling the bill takes the request
+		# back off Completed in on_cancel rather than being blocked by that link.
+		self.ignore_linked_doctypes = tuple(getattr(self, 'ignore_linked_doctypes', None) or ()) + ('Manufacturing Request',)
 		payment_entries = frappe.get_all('Payment Entry', filters={
 			'jewellery_invoice': self.name,
 			'docstatus': 1
@@ -86,10 +126,10 @@ class JewelleryInvoice(Document):
 
 	def update_manufacturing_request_status(self):
 		'''
-			Method to take the request that made the piece back off Completed
+			Method to set the status of the request that made the piece
 
-			A Manufacturing Request is Completed once it is billed, and cancelling the bill
-			leaves the piece made and unsold again.
+			A Manufacturing Request is Completed once its bill is submitted, and cancelling
+			the bill leaves the piece made and unsold again.
 		'''
 		manufacturing_request = frappe.db.get_value(
 			'Manufacturing Request', {'jewellery_invoice': self.name}, 'name'
@@ -142,7 +182,9 @@ class JewelleryInvoice(Document):
 		''' Method to calculate and set totals '''
 		precision = self.precision('grand_total')
 		self.total_making_charge = flt(sum(flt(item.making_charge) for item in self.items), precision)
-		self.grand_total = flt(self.get_net_total() + flt(self.custom_total_taxes_and_charges), precision)
+		# a tax included in the print rate is already in the net total
+		taxes_on_top = sum(flt(tax.tax_amount) for tax in self.get('custom_sales_taxes_and_charges') if not tax.included_in_print_rate)
+		self.grand_total = flt(self.get_net_total() + taxes_on_top, precision)
 		if self.disable_rounded_total:
 			self.rounded_total = self.grand_total
 			self.rounding_adjustment = 0
@@ -151,6 +193,24 @@ class JewelleryInvoice(Document):
 			#Only the difference made by rounding belongs here, nothing else
 			self.rounding_adjustment = flt(self.rounded_total - self.grand_total, precision)
 		self.in_words = money_in_words(self.rounded_total, self.currency)
+
+	def set_weight_and_old_gold_totals(self):
+		'''
+			Method to total the weights and the old gold on the server, the way the form
+			does, so an invoice saved by import or API carries them too
+		'''
+		self.total_gold_weight = sum(flt(item.gold_weight) for item in self.items)
+		self.total_gold_amount = sum(flt(item.amount) for item in self.items)
+		total_old_gold_weight = 0
+		total_old_gold_amount = 0
+		for item in self.get('old_jewellery_items'):
+			item.amount = flt(item.weight) * flt(item.rate)
+			if self.transaction_type != 'Sales':
+				total_old_gold_weight += flt(item.weight)
+				total_old_gold_amount += flt(item.amount)
+		self.total_old_gold_weight = total_old_gold_weight
+		self.total_old_gold_amount = total_old_gold_amount
+		self.balance_amount = flt(self.total_gold_amount) - total_old_gold_amount
 
 	def get_settlement_tolerance(self):
 		''' Method to get the amount below which a settlement counts as closed '''
@@ -427,7 +487,6 @@ def create_sales_order(source_name, sales_taxes_and_charges_template , target_do
 		target_doc.discount_amount = discount_amount
 	target_doc.submit()
 	frappe.msgprint(('Sales Order created'), indicator="green", alert=1)
-	frappe.db.commit()
 	return target_doc.name
 
 def get_party_link_if_exist(party_type, party):
@@ -484,6 +543,10 @@ def create_purchase_receipt(source_name, supplier, target_doc=None):
 		target.supplier = supplier
 		target.keep_metal_ledger = 1
 		target.create_invoice_on_submit = 1
+		#Keep the invoice date, otherwise the receipt moves to today
+		if source.transaction_date:
+			target.set_posting_time = 1
+			target.posting_date = source.transaction_date
 	target_doc = get_mapped_doc("Jewellery Invoice", source_name,
 		{
 			"Jewellery Invoice": {
@@ -509,12 +572,17 @@ def create_purchase_receipt(source_name, supplier, target_doc=None):
 	frappe.db.set_value('Jewellery Invoice', source_name, 'purchase_receipt', target_doc.name)
 	target_doc.submit()
 	frappe.msgprint(('Purchase Receipt created'), indicator="green", alert=1)
-	frappe.db.commit()
 	return target_doc.name
+
+def check_rights(doctype, rights, docname=None):
+	''' Method to stop the call unless the user has every right in `rights` on the doctype or document '''
+	for right in rights:
+		frappe.has_permission(doctype, right, docname, throw=True)
 
 @frappe.whitelist()
 def recalculate_settlement(jewellery_invoice):
 	''' Method to recalculate the settlement of a Jewellery Invoice from its linked documents '''
+	check_rights('Jewellery Invoice', ['read'], jewellery_invoice)
 	frappe.get_doc('Jewellery Invoice', jewellery_invoice).update_settlement()
 
 def backfill_settlement():
@@ -596,6 +664,9 @@ def create_payment_entry(mode_of_payment, amount, docname, posting_date=None, re
 		frappe.throw(_('Jewellery Invoice `{0}` not found!').format(docname))
 	if not frappe.db.exists('Mode of Payment', mode_of_payment):
 		frappe.throw(_('Mode of Payment `{0}` not found!').format(mode_of_payment))
+	# The entry is inserted with ignore_permissions, so the rights are checked here
+	check_rights('Jewellery Invoice', ['write'], docname)
+	check_rights('Payment Entry', ['create', 'submit'])
 
 	doc = frappe.get_doc('Jewellery Invoice', docname)
 	if doc.docstatus != 1:
@@ -745,6 +816,13 @@ def create_sales_invoice(source_name, jewellery_invoice, sales_taxes_and_charges
 	update_stock = cint(update_stock)
 	keep_metal_ledger = cint(keep_metal_ledger)
 
+	# The invoice is saved with ignore_permissions, so the rights are checked here
+	check_rights('Jewellery Invoice', ['write'], jewellery_invoice)
+	check_rights('Sales Order', ['read'], source_name)
+	check_rights('Sales Invoice', ['create', 'submit'])
+	if frappe.db.get_value('Jewellery Invoice', jewellery_invoice, 'sales_order') != source_name:
+		frappe.throw(_('Sales Order {0} does not belong to Jewellery Invoice {1}.').format(source_name, jewellery_invoice))
+
 	def postprocess(source, target):
 		set_missing_values(source, target)
 
@@ -865,6 +943,10 @@ def get_board_rate(old_item, transaction_date):
 @frappe.whitelist()
 def create_delivery_note(source_name, jewellery_invoice, target_doc=None):
 	''' Method to create Delivery Note from Jewellery Invoice with Sales Invoice reference '''
+	check_rights('Jewellery Invoice', ['write'], jewellery_invoice)
+	if frappe.db.get_value('Jewellery Invoice', jewellery_invoice, 'sales_invoice') != source_name:
+		frappe.throw(_('Sales Invoice {0} does not belong to Jewellery Invoice {1}.').format(source_name, jewellery_invoice))
+
 	def set_missing_values(source, target):
 		target.run_method("set_missing_values")
 		#The metal leaves the shop here, so this is the voucher that keeps the metal ledger
@@ -875,8 +957,9 @@ def create_delivery_note(source_name, jewellery_invoice, target_doc=None):
 		set_metal_valuation_rate(target)
 
 	def update_item(source_doc, target_doc, source_parent):
-		target_doc.qty = 1
-		target_doc.stock_qty = 1
+		#Deliver the qty that was billed
+		target_doc.qty = flt(source_doc.qty)
+		target_doc.stock_qty = flt(source_doc.qty) * (flt(source_doc.conversion_factor) or 1)
 
 		target_doc.base_amount = target_doc.qty * flt(source_doc.base_rate)
 		target_doc.amount = target_doc.qty * flt(source_doc.rate)
@@ -937,11 +1020,19 @@ def get_taxes_and_charges(sales_taxes_and_charges_template, net_total):
 		return taxes
 
 	template = frappe.get_doc('Sales Taxes and Charges Template', sales_taxes_and_charges_template)
+	precision = frappe.get_precision('Sales Taxes and Charges', 'tax_amount') or 2
+	# a tax included in the print rate is already in the item amounts, so the taxes are
+	# worked out on the amount without it, the way the Sales Order does
+	inclusive_rate = sum(flt(tax.rate) for tax in template.taxes
+		if tax.included_in_print_rate and tax.charge_type == 'On Net Total')
+	if inclusive_rate:
+		net_total = net_total / (1 + inclusive_rate / 100)
+		cumulative_total = net_total
 	for tax in template.taxes:
 		if tax.charge_type == 'Actual':
-			tax_amount = flt(tax.tax_amount, 2)
+			tax_amount = flt(tax.tax_amount, precision)
 		elif tax.charge_type == 'On Net Total':
-			tax_amount = flt((flt(tax.rate) / 100) * net_total, 2)
+			tax_amount = flt((flt(tax.rate) / 100) * net_total, precision)
 		else:
 			# On Previous Row Amount and On Previous Row Total need the row they point at,
 			# which this flat calculation does not carry. Let the sales document work it out.
@@ -954,7 +1045,7 @@ def get_taxes_and_charges(sales_taxes_and_charges_template, net_total):
 			'rate': tax.rate,
 			'tax_amount': tax_amount,
 			'included_in_print_rate': tax.included_in_print_rate,
-			'total': flt(cumulative_total, 2)
+			'total': flt(cumulative_total, precision)
 		})
 	return taxes
 

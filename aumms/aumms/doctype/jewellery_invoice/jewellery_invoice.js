@@ -10,6 +10,10 @@ frappe.ui.form.on('Jewellery Invoice', {
 			frm.doc.items.forEach((child) => {
 				set_item_details(frm, child);
 			});
+			// the old gold is bought at the rate of the new date too
+			(frm.doc.old_jewellery_items || []).forEach((child) => {
+				set_old_gold_rate(frm, child.doctype, child.name);
+			});
 		}
 	},
 	customer: function(frm) {
@@ -142,28 +146,11 @@ frappe.ui.form.on('Jewellery Invoice', {
 
 frappe.ui.form.on('Old Jewellery Item', {
 	item_code: function(frm, cdt, cdn) {
-		let d = locals[cdt][cdn];
-		
-		if (d.item_code && d.purity && d.stock_uom) {
-		
-			frappe.call({
-				method: 'aumms.aumms.utils.get_board_rate',
-				args: {
-						'item_type': d.item_type,
-						'date': frm.doc.transaction_date,
-						'purity': d.purity,
-						'stock_uom': d.stock_uom
-				},
-				callback: function(r) {
-					if (r.message) {
-						let board_rate = r.message
-						frappe.model.set_value(cdt, cdn, 'board_rate', board_rate);
-						frappe.model.set_value(cdt, cdn, 'rate', board_rate)
-						frm.refresh_field('old_jewellery_items');
-					}
-				}
-			});
-		}
+		set_old_gold_rate(frm, cdt, cdn);
+	},
+	// the rate is of the purity bought, so it is fetched again when the purity is changed
+	purity: function(frm, cdt, cdn) {
+		set_old_gold_rate(frm, cdt, cdn);
 	},
 	weight: function(frm, cdt, cdn){
 		let d = locals[cdt][cdn];
@@ -197,6 +184,31 @@ frappe.ui.form.on('Old Jewellery Item', {
 	},
 });
 
+let set_old_gold_rate = function(frm, cdt, cdn) {
+	let d = locals[cdt][cdn];
+
+	if (d.item_code && d.purity && d.stock_uom) {
+
+		frappe.call({
+			method: 'aumms.aumms.utils.get_board_rate',
+			args: {
+					'item_type': d.item_type,
+					'date': frm.doc.transaction_date,
+					'purity': d.purity,
+					'stock_uom': d.stock_uom
+			},
+			callback: function(r) {
+				if (r.message) {
+					let board_rate = r.message
+					frappe.model.set_value(cdt, cdn, 'board_rate', board_rate);
+					frappe.model.set_value(cdt, cdn, 'rate', board_rate)
+					frm.refresh_field('old_jewellery_items');
+				}
+			}
+		});
+	}
+}
+
 function add_scanned_item(frm, d, scanned) {
     if (!d || !d.item_code) {
         frappe.show_alert({
@@ -207,7 +219,7 @@ function add_scanned_item(frm, d, scanned) {
     }
 
     // ---------------------------------------------------------
-    // If same item already exists, increase qty
+    // Each piece is unique, scanning it again must not add it twice
     // ---------------------------------------------------------
 
     const existing = (frm.doc.items || []).find(
@@ -215,17 +227,11 @@ function add_scanned_item(frm, d, scanned) {
     );
 
     if (existing) {
-        frappe.model.set_value(
-            existing.doctype,
-            existing.name,
-            "qty",
-            (existing.qty || 0) + 1
-        );
         frappe.show_alert({
-            message: __("Qty updated for {0}", [
+            message: __("{0} is already added", [
                 d.item_code
             ]),
-            indicator: "green"
+            indicator: "orange"
         });
 
         return;
@@ -422,6 +428,7 @@ frappe.ui.form.on('Jewellery Invoice Item', {
 	items_remove: function(frm, cdt, cdn) {
 		// set_totals(frm);
 		set_net_weight_and_amount(frm);
+		fetch_and_add_stone_details(frm);
 	}
 });
 
@@ -653,21 +660,37 @@ let make_payment = function(frm){
 					fieldname: 'mode_of_payment',
 					fieldtype: 'Link',
 					options: 'Mode of Payment',
-					reqd: 1
+					reqd: 1,
+					onchange: function() {
+						//Ask for a reference by the type of the mode, not by its name
+						let mode_of_payment = d.get_value('mode_of_payment');
+						if (!mode_of_payment) {
+							d.set_value('mode_of_payment_type', '');
+							return;
+						}
+						frappe.db.get_value('Mode of Payment', mode_of_payment, 'type').then(r => {
+							d.set_value('mode_of_payment_type', (r.message && r.message.type) || '');
+						});
+					}
+			},
+			{
+					fieldname: 'mode_of_payment_type',
+					fieldtype: 'Data',
+					hidden: 1
 			},
 			{
 					label:"Cheque/Reference No",
 					fieldname: 'reference_no',
 					fieldtype: 'Data',
-					mandatory_depends_on: 'eval:doc.mode_of_payment!==\'Cash\'',
-					depends_on: 'eval:doc.mode_of_payment!==\'Cash\''
+					mandatory_depends_on: 'eval:doc.mode_of_payment_type && doc.mode_of_payment_type!==\'Cash\'',
+					depends_on: 'eval:doc.mode_of_payment_type && doc.mode_of_payment_type!==\'Cash\''
 			},
 			{
 					label:"Cheque/Reference Date",
 					fieldname: 'reference_date',
 					fieldtype: 'Date',
-					mandatory_depends_on: 'eval:doc.mode_of_payment!==\'Cash\'',
-					depends_on: 'eval:doc.mode_of_payment!==\'Cash\''
+					mandatory_depends_on: 'eval:doc.mode_of_payment_type && doc.mode_of_payment_type!==\'Cash\'',
+					depends_on: 'eval:doc.mode_of_payment_type && doc.mode_of_payment_type!==\'Cash\''
 			},
 			{
 				label: 'Posting Date',
@@ -976,12 +999,22 @@ let remove_previous_links = function(frm){
 		frm.set_value('sales_invoice', );
 		frm.set_value('delivery_note', );
 		frm.set_value('purchase_receipt', );
+		frm.set_value('purchase_invoice', );
+		// an amended copy starts over, nothing of it is delivered or paid yet
+		frm.set_value('delivered', 0);
+		frm.set_value('paid_amount', 0);
+		frm.set_value('outstanding_amount', 0);
+		frm.set_value('status', 'Estimate');
 		frm.refresh_fields();
 	}
 }
 
 let get_customer_advances= function(frm){
-	frm.doc.items.forEach((child) => {
+	// the advances are one set of payments held against a single purity, so they are fetched
+	// once, not once per item, which cleared the table and saved the form again for each item
+	let child = (frm.doc.items || []).find((item) => item.item_type);
+	if (!child) return;
+	{
 		frappe.call('aumms.aumms.utils.get_advances_payments_against_so_in_gold', {
 			sales_order: frm.doc.sales_order,
 			item_type: child.item_type,
@@ -1017,7 +1050,7 @@ let get_customer_advances= function(frm){
 				frm.save_or_update();
 			}
 		});
-	});
+	}
 }
 
 
@@ -1207,31 +1240,24 @@ frappe.ui.form.on('Jewellery Invoice Item', {
 
 // Fetch stone details from AuMMS Item
 function fetch_and_add_stone_details(frm, row) {
-	frappe.call({
-			method: "frappe.client.get",
-			args: {
-					doctype: "AuMMS Item",
-					name: row.item_code  
-			},
-			callback: function(r) {
-					if (!r.message) {
-							frappe.msgprint('No item details found');
-							return;
-					}
+	// the table lists the stones of the items now on the invoice, so it is built again from
+	// them rather than added to, which left the stones of changed or removed items behind
+	let item_codes = [...new Set((frm.doc.items || []).map((item) => item.item_code).filter(Boolean))];
+	Promise.all(item_codes.map((item_code) => frappe.db.get_doc("AuMMS Item", item_code))).then((items) => {
+			frm.clear_table('stone_details');
+			items.forEach((item) => {
+					add_stone_details_to_table(frm, item.name, item.stone_details || []);
+			});
+			frm.refresh_field('stone_details');
 
-					let stone_details = r.message.stone_details || [];
-					add_stone_details_to_table(frm, row.item_code, stone_details);
-					
-					if (frm.doc.customer) {
-							apply_pricing_rules(frm);
-					}
+			if (frm.doc.customer) {
+					apply_pricing_rules(frm);
 			}
 	});
 }
 
 // Add stone details to child table
 function add_stone_details_to_table(frm, item_code, stone_details) {
-	
 	stone_details.forEach(function(row) {
 			let child = frm.add_child('stone_details');
 			child.item_code = item_code;
