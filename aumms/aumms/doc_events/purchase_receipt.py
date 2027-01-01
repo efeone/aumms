@@ -46,4 +46,3 @@ def set_purchase_invoice_link_to_jewellery_invoice(purchase_receipt, purchase_in
     if frappe.db.exists('Jewellery Invoice', { 'purchase_receipt':purchase_receipt }):
         invoice_id = frappe.db.get_value('Jewellery Invoice', { 'purchase_receipt':purchase_receipt })
         frappe.db.set_value('Jewellery Invoice', invoice_id, 'purchase_invoice', purchase_invoice)
-        frappe.db.commit()

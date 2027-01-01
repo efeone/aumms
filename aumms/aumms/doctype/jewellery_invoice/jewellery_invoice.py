@@ -35,11 +35,11 @@ class JewelleryInvoice(Document):
 			supplier = create_common_party_and_supplier(self.customer)
 			if not supplier:
 				frappe.throw("Something went wrong while creating Common Party!")
+			self.validate_common_party_settlement(supplier)
 			purchase_receipt = create_purchase_receipt(self.name, supplier)
 			if purchase_receipt:
 				frappe.db.set_value(self.doctype, self.name, 'purchase_receipt', purchase_receipt)
 				self.reload()
-				self.validate_common_party_settlement(supplier)
 			else:
 				frappe.throw("Something went wrong while creating Puchase Receipt, Please try again!")
 
@@ -431,7 +431,6 @@ def create_sales_order(source_name, sales_taxes_and_charges_template , target_do
 		target_doc.discount_amount = discount_amount
 	target_doc.submit()
 	frappe.msgprint(('Sales Order created'), indicator="green", alert=1)
-	frappe.db.commit()
 	return target_doc.name
 
 def get_party_link_if_exist(party_type, party):
@@ -513,7 +512,6 @@ def create_purchase_receipt(source_name, supplier, target_doc=None):
 	frappe.db.set_value('Jewellery Invoice', source_name, 'purchase_receipt', target_doc.name)
 	target_doc.submit()
 	frappe.msgprint(('Purchase Receipt created'), indicator="green", alert=1)
-	frappe.db.commit()
 	return target_doc.name
 
 def check_rights(doctype, rights, docname=None):
