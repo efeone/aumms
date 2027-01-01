@@ -50,9 +50,10 @@ class ManufacturingRequest(Document):
 		self.send_notification_to_owner()
 
 	def before_cancel(self):
-		# the bundles and job cards point at the request and stay submitted through its
-		# cancel, the request undoing the stock they fed. They are cancelled after it.
-		self.ignore_linked_doctypes = ('Raw Material Bundle', 'Jewellery Job Card', 'Metal Ledger Entry')
+		# the bundles, job cards and raw material requests point at the request and stay
+		# submitted through its cancel, the request undoing the stock they fed. They are
+		# cancelled after it.
+		self.ignore_linked_doctypes = ('Raw Material Bundle', 'Jewellery Job Card', 'Raw Material Request', 'Metal Ledger Entry')
 
 	def on_update_after_submit(self):
 		self.mark_as_finished()
@@ -571,6 +572,9 @@ class ManufacturingRequest(Document):
 				continue
 			stock_entry = frappe.get_doc('Stock Entry', stock_entry_name)
 			if stock_entry.docstatus == 1:
+				# the entry was made for the request with ignore_permissions, so it is undone
+				# the same way by whoever may cancel the request
+				stock_entry.flags.ignore_permissions = True
 				stock_entry.cancel()
 				frappe.msgprint(
 					msg = _('Stock Entry {0} is cancelled.').format(

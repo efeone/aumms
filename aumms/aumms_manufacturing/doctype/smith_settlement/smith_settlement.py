@@ -25,6 +25,23 @@ class SmithSettlement(Document):
 
 	def before_submit(self):
 		self.validate_work_done()
+		self.validate_gold_settlement()
+
+	def validate_gold_settlement(self):
+		'''
+			method to ask for the metal before a smith is paid in gold
+
+			The weight is worked out from the metal item and it is handed over from the
+			source warehouse, so without them there is nothing to give the smith.
+		'''
+		if self.mode_of_settlement != 'Gold':
+			return
+		missing = [self.meta.get_label(fieldname) for fieldname in ('item', 'source_warehouse') if not self.get(fieldname)]
+		if missing:
+			frappe.throw(
+				_('Set {0} to settle {1} in Gold.').format(', '.join(missing), frappe.bold(self.smith)),
+				title = _('Metal Not Selected')
+			)
 
 	def validate_work_done(self):
 		"""
@@ -259,4 +276,7 @@ class SmithSettlement(Document):
 			return
 		stock_entry = frappe.get_doc('Stock Entry', self.stock_entry)
 		if stock_entry.docstatus == 1:
+			# the entry was made for the settlement with ignore_permissions, so it is undone
+			# the same way by whoever may cancel the settlement
+			stock_entry.flags.ignore_permissions = True
 			stock_entry.cancel()

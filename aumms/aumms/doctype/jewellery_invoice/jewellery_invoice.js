@@ -4,6 +4,8 @@
 frappe.ui.form.on('Jewellery Invoice', {
 	setup: function(frm) {
 		set_filters(frm);
+		// the request shown under Connections made this piece, it is not raised from the invoice
+		frm.can_make_methods = { 'Manufacturing Request': () => false };
 	},
 	transaction_date: function(frm) {
 		if (frm.doc.transaction_date ) {

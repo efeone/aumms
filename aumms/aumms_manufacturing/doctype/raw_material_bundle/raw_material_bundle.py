@@ -50,6 +50,9 @@ class RawMaterialBundle(Document):
 
 	def before_cancel(self):
 		self.validate_manufacturing_request_not_submitted()
+		# a raw material request only asked for the metal the bundle was short of, it does
+		# not hold the bundle back once the metal has come in
+		self.ignore_linked_doctypes = ('Raw Material Request', 'Metal Ledger Entry')
 
 	def validate_manufacturing_request_not_submitted(self):
 		"""
@@ -82,6 +85,9 @@ class RawMaterialBundle(Document):
 			return
 		stock_entry = frappe.get_doc('Stock Entry', self.stock_entry)
 		if stock_entry.docstatus == 1:
+			# the entry was made for the bundle with ignore_permissions, so it is undone
+			# the same way by whoever may cancel the bundle
+			stock_entry.flags.ignore_permissions = True
 			stock_entry.cancel()
 			frappe.msgprint(
 				msg = _('Stock Entry {0} is cancelled.').format(

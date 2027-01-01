@@ -179,8 +179,13 @@
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
- "links": [],
- "modified": "2026-12-30 12:52:23.000000",
+ "links": [
+  {
+   "link_doctype": "Raw Material Request",
+   "link_fieldname": "raw_material_bundle"
+  }
+ ],
+ "modified": "2027-01-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AuMMS Manufacturing",
  "name": "Raw Material Bundle",

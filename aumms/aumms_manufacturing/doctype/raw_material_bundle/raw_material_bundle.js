@@ -2,6 +2,10 @@
 // For license information, please see license.txt
 
 frappe.ui.form.on("Raw Material Bundle", {
+  setup: function(frm) {
+    // a request is raised for the short rows from its own button, not from Connections
+    frm.can_make_methods = { 'Raw Material Request': () => false };
+  },
   refresh: function(frm) {
     frm.set_query("item", "items", () => {
       return {

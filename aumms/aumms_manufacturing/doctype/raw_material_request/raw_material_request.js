@@ -3,6 +3,8 @@
 
 frappe.ui.form.on("Raw Material Request", {
   setup : function(frm){
+    // the request is raised from its own button, which fills it from this one
+    frm.can_make_methods = { 'Manufacturing Request': () => false };
     frm.set_query('uom', ()=>{
       return{
         filters :{

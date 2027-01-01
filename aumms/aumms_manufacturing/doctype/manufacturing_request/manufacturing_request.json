@@ -311,9 +311,13 @@
   {
    "link_doctype": "Jewellery Job Card",
    "link_fieldname": "manufacturing_request"
+  },
+  {
+   "link_doctype": "Smith Settlement",
+   "link_fieldname": "manufacturing_request"
   }
  ],
- "modified": "2027-01-01 09:47:46.705984",
+ "modified": "2027-01-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AuMMS Manufacturing",
  "name": "Manufacturing Request",

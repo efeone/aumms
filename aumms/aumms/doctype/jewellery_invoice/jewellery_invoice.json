@@ -494,8 +494,13 @@
  "hide_toolbar": 1,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
- "links": [],
- "modified": "2027-01-01 09:36:10.915148",
+ "links": [
+  {
+   "link_doctype": "Manufacturing Request",
+   "link_fieldname": "jewellery_invoice"
+  }
+ ],
+ "modified": "2027-01-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Jewellery Invoice",
