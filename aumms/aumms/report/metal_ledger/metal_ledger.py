@@ -275,9 +275,12 @@ def get_balance_filters(filters):
 		# smith takes metal without an account of their own, so it is matched by name.
 		if filters.common_party and filters.party_type in ("Customer", "Supplier"):
 
-			# get party link of this party
-			party_link = get_party_link_if_exist(filters.party_type, filters.party)
-			conditions["party_link"] = party_link
+			# get party link of this party, a party without one is read on its own
+			party_link = get_party_link_if_exist(filters.party_type, filters.party, throw=False)
+			if party_link:
+				conditions["party_link"] = party_link
+			else:
+				conditions["party"] = filters.party
 
 		else:
 			# update condition with party

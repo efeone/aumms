@@ -81,7 +81,7 @@ class PurityConversionTool(Document):
 def get_metal_ledger_entries(party_type, party, item_type, purity):
 	''' Method to get Metal Ledger Entries '''
 	field_list = ['name', 'voucher_type', 'item_code', 'item_name', 'voucher_type', 'in_qty', 'out_qty', 'stock_uom', 'purity', 'purity_percentage']
-	party_link = get_party_link_if_exist(party_type, party)
+	party_link = get_party_link_if_exist(party_type, party, throw=False)
 	if party_link:
 		filters = { 'party_link': party_link,  'item_type':item_type , 'is_cancelled': 0 }
 	else:

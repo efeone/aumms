@@ -223,7 +223,6 @@ def create_metal_ledger_entries(doc, method=None):
         'voucher_type': doc.doctype,
         'voucher_no': doc.name,
         'company': company,
-        # 'party_link': doc.party_link
     }
 
     # set party type and party in fields if doctype is Purchase Receipt
@@ -235,6 +234,10 @@ def create_metal_ledger_entries(doc, method=None):
     if doc.doctype in ('Sales Invoice', 'Delivery Note'):
         fields['party_type'] = 'Customer'
         fields['party'] = doc.customer
+
+    # common party account of the party, so its metal can be read across customer and supplier
+    if fields.get('party'):
+        fields['party_link'] = get_party_link_if_exist(fields['party_type'], fields['party'], throw=False)
 
     # check this voucher is the one that moves the metal
     if moves_metal(doc):
@@ -374,12 +377,13 @@ def validate_party_for_metal_transaction(doc, method=None):
             doc.party_link = party_link
 
 @frappe.whitelist()
-def get_party_link_if_exist(party_type, party):
+def get_party_link_if_exist(party_type, party, throw=True):
     """
         function to check party link exist for party and throw a message if not exists
         args:
             party_type : "Customer" or "Supplier"
             party : name of customer/ supplier
+            throw : False to get None instead of the message when the party is not linked
         output:
             party link or message to the user if the party is not linked
     """
@@ -394,6 +398,8 @@ def get_party_link_if_exist(party_type, party):
     party_link = frappe.db.sql(query.format(), { 'party_type':party_type, 'party':party }, as_dict = 1)
 
     if not party_link:
+        if not cint(throw):
+            return None
         # message to the user if party link is not set
         frappe.throw( _("{0} doesn't have a common party account!".format(party)))
     else:
