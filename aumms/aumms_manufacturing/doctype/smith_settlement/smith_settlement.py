@@ -60,22 +60,24 @@ class SmithSettlement(Document):
 
 	def validate_duplicate(self):
 		"""
-			method to keep a request to a single settlement
+			method to keep a smith to a single settlement on a request
 
-			The button that raises a settlement is taken away once the request has one, so a
-			second settlement is a request settled twice rather than a request settled again.
+			Each stage can be worked by a different smith, and each of them is settled once,
+			so a second settlement for the same smith is that smith settled twice.
 		"""
 		if not self.manufacturing_request:
 			return
 
 		duplicate = frappe.db.exists('Smith Settlement', {
 			'manufacturing_request': self.manufacturing_request,
+			'smith': self.smith,
 			'docstatus': ['<', 2],
 			'name': ['!=', self.name]
 		})
 		if duplicate:
 			frappe.throw(
-				_('{0} is already settled by {1}.').format(
+				_('{0} is already settled on {1} by {2}.').format(
+					frappe.bold(self.smith),
 					frappe.bold(self.manufacturing_request),
 					get_link_to_form('Smith Settlement', duplicate)
 				),
