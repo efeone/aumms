@@ -476,7 +476,7 @@ function update_stone_weight_and_charge(frm) {
     item.stone_charge = 0;
   });
   frm.doc.item_wise_stone_details.forEach((stone_row) => {
-    let parent_row = frm.doc.item_details.find((item) => item.idx === stone_row.reference);
+    let parent_row = frm.doc.item_details.find((item) => String(item.idx) === String(stone_row.reference));
     if (parent_row) {
       parent_row.stone_weight_gold_weight_uom += stone_row.stone_weight;
       parent_row.stone_charge += stone_row.rate * stone_row.stone_weight;

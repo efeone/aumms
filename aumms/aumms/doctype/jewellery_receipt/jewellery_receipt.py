@@ -31,7 +31,7 @@ class JewelleryReceipt(Document):
 
 			if item_detail.has_stone:
 				for stone in self.item_wise_stone_details:
-					if stone.reference == item_detail.idx:
+					if str(stone.reference) == str(item_detail.idx):
 						item_code_parts.append(stone.stone)
 
 			base_item_code = "-".join(item_code_parts)
@@ -158,7 +158,7 @@ class JewelleryReceipt(Document):
 			# Add only the relevant stone details based on the reference
 			if item_detail.has_stone:
 				for stone in self.item_wise_stone_details:
-					if stone.reference == item_detail.idx:
+					if str(stone.reference) == str(item_detail.idx):
 						aumms_item.append("stone_details", {
 							"stone_weight": stone.stone_weight,
 							"stone_charge": stone.rate * stone.stone_weight,
