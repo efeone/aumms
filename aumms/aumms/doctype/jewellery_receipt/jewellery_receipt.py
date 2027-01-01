@@ -48,6 +48,8 @@ class JewelleryReceipt(Document):
 			item_detail.item_code = unique_item_code
 
 	def validate(self):
+		# rows added or weights changed after the first save need their codes set again
+		self.set_item_codes()
 		self.validate_date()
 
 	def before_save(self):
