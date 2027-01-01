@@ -106,14 +106,14 @@ function toggle_available_item_fields(frm) {
 }
 
 function limit_item_details(frm) {
-  if(frm.doc.quantity) {
-      availa_quantity = frm.doc.quantity;
-  }
-  limit = availa_quantity;
-  if (frm.doc.jewellery_order_items.length >= limit) {
-      $(".btn.btn-xs.btn-secondary.grid-add-row").hide();
+  //Only the items table is limited, by the order quantity once it is set
+  let grid = frm.fields_dict.jewellery_order_items.grid;
+  let items = frm.doc.jewellery_order_items || [];
+  let add_row = grid.wrapper.find(".grid-add-row");
+  if (frm.doc.quantity && items.length >= frm.doc.quantity) {
+      add_row.hide();
   } else {
-      $(".btn.btn-xs.btn-secondary.grid-add-row").show();
+      add_row.show();
   }
 }
 
@@ -133,7 +133,7 @@ function duplicate_item(frm, cdt, cdn) {
 
 function check_finished(frm) {
   let all_available = true;
-  let childtable = frm.doc.jewellery_order_items;
+  let childtable = frm.doc.jewellery_order_items || [];
   for (let i = 0; i < childtable.length; i++) {
     if (!childtable[i].is_available) {
       all_available = false;

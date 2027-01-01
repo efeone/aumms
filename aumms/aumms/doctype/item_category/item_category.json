@@ -21,13 +21,12 @@
    "fieldname": "stages",
    "fieldtype": "Table",
    "label": "Stages",
-   "options": "Manufacturing Stage Table",
-   "reqd": 1
+   "options": "Manufacturing Stage Table"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-31 10:31:49.474590",
+ "modified": "2027-01-01 09:35:42.594275",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Item Category",

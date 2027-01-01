@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.model.naming import make_autoname
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 class JewelleryOrder(Document):
 	def validate(self):
@@ -45,13 +45,14 @@ class JewelleryOrder(Document):
 	def update_jewellery_order_items(self):
 		if self.docstatus == 0:
 			current_rows = len(self.jewellery_order_items)
-			required_rows = self.quantity
+			required_rows = cint(self.quantity)
 			rows_to_add = required_rows - current_rows
 			if rows_to_add > 0:
 				for _ in range(rows_to_add):
 					self.append('jewellery_order_items', {
 						'item': '',
-						'weight': self.expected_total_weight / self.quantity
+						# a blank weight is left for the rows to be filled in
+						'weight': flt(self.expected_total_weight) / required_rows
 					})
 			elif rows_to_add < 0:
 				self.jewellery_order_items = self.jewellery_order_items[:required_rows]

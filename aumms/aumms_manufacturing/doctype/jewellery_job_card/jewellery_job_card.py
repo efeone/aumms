@@ -20,6 +20,16 @@ class JewelleryJobCard(Document):
 	def on_cancel(self):
 		self.mark_as_completed(completed=0)
 		self.clear_product()
+		self.reset_job_card_created()
+
+	def reset_job_card_created(self):
+		''' Method to let the stage be given a new job card once this one is cancelled '''
+		for stage_row in frappe.get_all('Manufacturing Request Stage', filters={
+			'parent': self.manufacturing_request,
+			'parenttype': 'Manufacturing Request',
+			'manufacturing_stage': self.stage
+		}, pluck='name'):
+			frappe.db.set_value('Manufacturing Request Stage', stage_row, 'job_card_created', 0)
 
 	def update_item_table(self):
 		"""
@@ -38,6 +48,8 @@ class JewelleryJobCard(Document):
 			pluck = 'name',
 			order_by = 'creation asc'
 		)
+		# an amended job card comes with the rows of the cancelled one, it is filled afresh
+		self.set('item_details', [])
 		for bundle in bundles:
 			for item in frappe.get_all(
 				'Raw Material Details',
@@ -69,10 +81,15 @@ class JewelleryJobCard(Document):
 		if frappe.db.exists('Manufacturing Request', self.manufacturing_request):
 			manufacturing_request = frappe.get_doc('Manufacturing Request', self.manufacturing_request)
 			if manufacturing_request:
-				for stage in manufacturing_request.manufacturing_stages:
+				stages = manufacturing_request.manufacturing_stages
+				for idx, stage in enumerate(stages):
 					if stage.manufacturing_stage == self.stage:
 						stage.completed = completed
 						frappe.db.set_value('Manufacturing Request Stage', stage.name, 'completed', completed)
+						# the next stage can start once this one is done, and not before
+						if idx + 1 < len(stages):
+							stages[idx + 1].previous_stage_completed = completed
+							frappe.db.set_value('Manufacturing Request Stage', stages[idx + 1].name, 'previous_stage_completed', completed)
 						manufacturing_request.mark_as_finished()
 						break
 

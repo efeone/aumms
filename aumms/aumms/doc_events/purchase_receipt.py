@@ -17,7 +17,12 @@ def create_purchase_invoice(doc):
         output: new purchase invoice doc
     """
     # using purchase invoice creation function from purchase receipt
-    purchase_invoice = make_purchase_invoice(doc.name).insert(ignore_permissions = 1)
+    purchase_invoice = make_purchase_invoice(doc.name)
+    # a back dated receipt keeps its invoice on the same date
+    if doc.set_posting_time:
+        purchase_invoice.set_posting_time = 1
+        purchase_invoice.posting_date = doc.posting_date
+    purchase_invoice.insert(ignore_permissions = 1)
     # message to user after creation of purchase receipt
     frappe.msgprint(_('Purchase Invoice created for the Supplier {0}'.format(doc.supplier)), indicator="green", alert = 1)
     if purchase_invoice:

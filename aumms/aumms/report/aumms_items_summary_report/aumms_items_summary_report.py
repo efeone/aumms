@@ -79,6 +79,8 @@ def get_data(filters):
                  COUNT(*) AS item_group_count
              FROM
                  `tabAuMMS Item`
+             WHERE
+                 disabled = 0
              GROUP BY
                  item_group) AS grouped_items
         JOIN
@@ -88,7 +90,8 @@ def get_data(filters):
     """
 
     # filter values are passed as query parameters, never put into the query text
-    conditions = []
+    # a sold piece is disabled and is no longer in the summary
+    conditions = ["ai.disabled = 0"]
     values = {}
     if filters.get("item_code"):
         conditions.append("ai.item_code LIKE %(item_code)s")
@@ -98,8 +101,7 @@ def get_data(filters):
         conditions.append("ai.item_group = %(item_group)s")
         values["item_group"] = filters.get("item_group")
 
-    if conditions:
-        query += " WHERE " + " AND ".join(conditions)
+    query += " WHERE " + " AND ".join(conditions)
 
     query += " GROUP BY ai.item_code"
 

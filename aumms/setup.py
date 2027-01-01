@@ -1,3 +1,5 @@
+import json
+
 import frappe
 from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
@@ -6,6 +8,21 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 def after_install():
 	#Creating AuMMS specific custom fields
 	create_custom_fields(get_custom_fields(), ignore_validate=True)
+	create_default_masters()
+
+def create_default_masters():
+	'''
+		Method to create the default Item Types and Purities
+
+		They are created only when missing, so the values the client sets on them are not
+		reset on every migrate the way a fixture is.
+	'''
+	for filename in ('item_type.json', 'purity.json'):
+		with open(frappe.get_app_path('aumms', 'setup_data', filename)) as f:
+			records = json.load(f)
+		for record in records:
+			if not frappe.db.exists(record['doctype'], record['name']):
+				frappe.get_doc(record).insert(ignore_permissions=True)
 
 def after_migrate():
 	after_install()
@@ -29,11 +46,13 @@ def enable_common_party_accounting():
 	"""
 		method to enable common party accounting on Accounts Settings after install
 	"""
-	if frappe.db.exists('Accounts Settings'):
+	# set once, so a setting the client changes later is not reset on every migrate
+	if frappe.db.exists('Accounts Settings') and not frappe.db.get_default('aumms_common_party_accounting_set'):
 		accounts_settings_doc = frappe.get_doc('Accounts Settings')
 		#set enable_common_party_accounting value as 1
 		accounts_settings_doc.enable_common_party_accounting = 1
 		accounts_settings_doc.save()
+		frappe.db.set_default('aumms_common_party_accounting_set', 1)
 		frappe.db.commit()
 
 def create_default_aumms_item_group():

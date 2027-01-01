@@ -427,7 +427,6 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Transaction Type",
-   "no_copy": 1,
    "options": "Sales\nExchange\nPurchase",
    "reqd": 1
   },
@@ -496,7 +495,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-31 10:29:49.573046",
+ "modified": "2027-01-01 09:36:10.915148",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "Jewellery Invoice",

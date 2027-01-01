@@ -2,30 +2,44 @@ import frappe
 from frappe import _
 from frappe.utils import *
 
+from erpnext.stock.doctype.item.item import get_uom_conv_factor
+
 @frappe.whitelist()
 def get_board_rate(item_type, purity, stock_uom, date, time=None):
     ''' Method to get Board Rate '''
 
-    # add filters to get board rate
-    if time:
-        filters = { 'docstatus': '1', 'item_type': item_type, 'purity': purity, 'date': getdate(date), 'time': ['<=', time] }
-    else:
-        filters = { 'docstatus': '1', 'item_type': item_type, 'purity': purity, 'date': getdate(date) }
+    # the rate standing at that moment is the latest one published on or before it, so a
+    # day without a new rate or a back dated bill still finds one
+    conditions = "date < %(date)s OR (date = %(date)s AND time <= %(time)s)" if time else "date <= %(date)s"
+    board_rates = frappe.db.sql("""
+        SELECT
+            board_rate, uom
+        FROM
+            `tabBoard Rate`
+        WHERE
+            docstatus = 1 AND item_type = %(item_type)s AND purity = %(purity)s AND ({conditions})
+        ORDER BY
+            date DESC, time DESC, creation DESC
+        LIMIT 1
+    """.format(conditions = conditions), {
+        'item_type': item_type, 'purity': purity, 'date': getdate(date), 'time': time
+    }, as_dict = 1)
 
-    if frappe.db.exists('Board Rate', filters):
+    if board_rates:
         # get board rate and board rate uom (br_uom)
-        board_rate, br_uom = frappe.db.get_value('Board Rate', filters, ['board_rate', 'uom'])
+        board_rate, br_uom = board_rates[0].board_rate, board_rates[0].uom
         # return board rate if board rate uom is same as stock uom
         if br_uom == stock_uom:
             return board_rate
         # else multiply the board rate with conversion factor
         else:
-            if stock_uom == "Nos" or br_uom == 'Gram' or br_uom == 'Nos':
+            # a piece counted in Nos is priced on its weight, at the rate as published
+            if stock_uom == "Nos" or br_uom == 'Nos':
                 return board_rate
             # get conversion factor value using stock_uom as from_uom and br_uom as to_uom
-            conversion_factor = get_conversion_factor(stock_uom, br_uom)
+            conversion_factor = get_conversion_factor(stock_uom, br_uom) or get_uom_conv_factor(stock_uom, br_uom)
             if conversion_factor:
-                board_rate *= conversion_factor
+                board_rate *= flt(conversion_factor)
                 return board_rate
             else:
                 # message to user about set conversion factor value
@@ -184,7 +198,7 @@ def moves_metal(doc):
     if not doc.keep_metal_ledger:
         return False
 
-    if doc.doctype == 'Sales Invoice':
+    if doc.doctype in ('Sales Invoice', 'Purchase Invoice'):
         return bool(cint(doc.update_stock))
 
     return True
@@ -225,8 +239,8 @@ def create_metal_ledger_entries(doc, method=None):
         'company': company,
     }
 
-    # set party type and party in fields if doctype is Purchase Receipt
-    if doc.doctype == 'Purchase Receipt':
+    # set party type and party in fields if the metal is coming in from a supplier
+    if doc.doctype in ('Purchase Receipt', 'Purchase Invoice'):
         fields['party_type'] = 'Supplier'
         fields['party'] = doc.supplier
 
@@ -246,8 +260,10 @@ def create_metal_ledger_entries(doc, method=None):
         # series touched by this voucher, reposted once each after the entries are in
         metal_ledger_series = set()
         for item in doc.items:
-            
-                aumms_item_doc = frappe.get_doc("AuMMS Item", item.item_code)
+                aumms_item_doc = get_metal_aumms_item(item.item_code)
+                # a packing charge, a service or a loose stone moves no metal
+                if not aumms_item_doc:
+                    continue
 
                 # get the metal moved and the weight uom it is measured in, off the Item master
                 metal_qty, weight_uom = get_metal_qty(aumms_item_doc, item)
@@ -258,7 +274,7 @@ def create_metal_ledger_entries(doc, method=None):
                 fields['stock_uom'] = weight_uom
                 fields['purity'] = aumms_item_doc.purity
                 fields['purity_percentage'] = aumms_item_doc.purity_percentage
-                fields['board_rate'] = item.board_rate
+                fields['board_rate'] = item.get('board_rate')
                 fields['batch_no'] = item.batch_no
                 fields['item_type'] = aumms_item_doc.item_type
                 # get balance qty of the item for this party
@@ -268,17 +284,17 @@ def create_metal_ledger_entries(doc, method=None):
                 )
                 metal_ledger_series.add((aumms_item_doc.item_type, aumms_item_doc.purity, weight_uom))
 
-                if doc.doctype == 'Purchase Receipt':
+                if doc.doctype in ('Purchase Receipt', 'Purchase Invoice'):
                     # update balance_qty
                     fields['in_qty'] = metal_qty
                     fields['out_qty'] = 0
-                    fields['outgoing_rate'] = item.rate
+                    fields['incoming_rate'] = item.rate
                     fields['balance_qty'] = balance_qty + metal_qty
                     fields['amount'] = -item.amount
 
                 if doc.doctype in ('Sales Invoice', 'Delivery Note'):
                     # update balance_qty
-                    fields['incoming_rate'] = item.rate
+                    fields['outgoing_rate'] = item.rate
                     fields['in_qty'] = 0
                     fields['out_qty'] = metal_qty
                     fields['balance_qty'] = balance_qty - metal_qty
@@ -408,10 +424,12 @@ def get_party_link_if_exist(party_type, party, throw=True):
 @frappe.whitelist()
 def increase_precision():
     ''' Method to increase precision on System Settings after migrate '''
-    if cint(frappe.db.get_single_value("System Settings", "setup_complete") or 0):
+    # set once, so a precision the client changes later is not reset on every migrate
+    if cint(frappe.db.get_single_value("System Settings", "setup_complete") or 0) and not frappe.db.get_default("aumms_float_precision_set"):
         system_settings_doc = frappe.get_doc('System Settings')
         system_settings_doc.float_precision = 6
         system_settings_doc.save()
+        frappe.db.set_default("aumms_float_precision_set", 1)
         frappe.db.commit()
 
 @frappe.whitelist()
@@ -458,7 +476,6 @@ def get_advances_payments_against_so_in_gold(sales_order, item_type, purity, sto
     return advances
 
 # Notification Function
-@frappe.whitelist()
 def create_notification_log(doctype, docname, recipient, subject, content=None, type=None):
     """method is used to create notification log
     args:
@@ -481,6 +498,8 @@ def create_notification_log(doctype, docname, recipient, subject, content=None, 
 @frappe.whitelist()
 def rejection_action(doctype,doc,comment):
     doc = frappe.get_doc(doctype,doc)
+    # only a user who can open the document may comment on it
+    doc.check_permission("read")
     if comment:
         doc.add_comment('Comment', comment)
         return True

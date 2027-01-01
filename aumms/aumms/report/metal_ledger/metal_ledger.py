@@ -199,7 +199,7 @@ def get_data(filters, movements=None):
 			entry.party_type,
 			entry.party,
 			entry.item_type,
-			entry.purity or "22k", # CHANGE THIS!
+			entry.purity,
 			filters.uom if movements else entry.stock_uom,
 			in_qty,
 			out_qty,
@@ -443,15 +443,12 @@ def get_purity_percentage(purity):
 def get_purity_converted_qty(ledger_purity, in_qty, out_qty, filter_purity):
 	if ledger_purity == filter_purity:
 		return in_qty, out_qty
-	ledger_purity_percentage = frappe.db.get_value(
-		"Purity", ledger_purity, "purity_percentage"
-	)
-	filter_purity_percentage = frappe.db.get_value(
-		"Purity", filter_purity, "purity_percentage"
-	)
+	# a purity without its percentage is reported, not read as some other purity
+	if not ledger_purity:
+		frappe.throw(_("Some Metal Ledger Entries have no Purity, so they cannot be shown in {0}.").format(filter_purity))
+	ledger_purity_percentage = get_purity_percentage(ledger_purity)
+	filter_purity_percentage = get_purity_percentage(filter_purity)
 	purity_converted_in_qty = 0
-	if not ledger_purity_percentage:
-		ledger_purity_percentage = 91.67 # CHANGE THIS!
 	if in_qty:
 		purity_converted_in_qty = (
 			in_qty * ledger_purity_percentage

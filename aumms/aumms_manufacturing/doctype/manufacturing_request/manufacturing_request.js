@@ -8,12 +8,16 @@ frappe.ui.form.on("Manufacturing Request", {
 		make_connections_read_only(frm);
 	},
 	onload: function(frm) {
+		// an amended copy must not point at the stock entries and invoice of the cancelled request
+		if (frm.is_new() && frm.doc.amended_from) {
+			['manufacture_stock_entry', 'buy_back_stock_entry', 'jewellery_invoice'].forEach((fieldname) => {
+				if (frm.doc[fieldname]) frm.set_value(fieldname, null);
+			});
+		}
 		hide_add_row_button(frm);
 	},
 	refresh: function(frm) {
-		if(!frm.is_new){
-			hide_add_row_button(frm);
-		}
+		hide_add_row_button(frm);
 		marked_as_previous_stage_completed(frm)
 		if(!frm.doc.product)
 		{
@@ -191,6 +195,8 @@ function marked_as_previous_stage_completed(frm) {
 }
 
 function hide_add_row_button(frm) {
+		//The stages come from the Item Category, they are not added by hand
+		frm.set_df_property('manufacturing_stages', 'cannot_add_rows', true);
 		if (frm.doc.manufacturing_stages && frm.fields_dict.manufacturing_stages.grid) {
 				setTimeout(() => {
 						frm.fields_dict.manufacturing_stages.grid.wrapper.find('.grid-add-row').hide();

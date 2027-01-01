@@ -61,6 +61,8 @@ class CustomerJewelleryOrder(Document):
 		for item in self.order_items:
 			if not item.weight_uom:
 				item.weight_uom = purity_uom
+			if not item.stock_uom:
+				item.stock_uom = purity_uom
 
 	def create_jewellery_order(self):
 		jewellery_order_exist = frappe.db.exists(

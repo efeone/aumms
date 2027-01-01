@@ -82,13 +82,15 @@ frappe.ui.form.on('Purity Conversion Tool', {
 			frm.call('get_gold_to_be_obtained')
 				.then(r => {
 					if (r.message) {
-						frm.set_df_property('alloy_obtained', 'label', 'Alloy obtained From the Conversion in '+ frm.doc.uom_of_gold_to_be_obtained)
+						//Converting to a lower purity needs alloy added, so it is shown as such and not as a negative figure
+						let alloy_label = r.message.alloy_weight < 0 ? 'Alloy to be added for the Conversion in ' : 'Alloy obtained From the Conversion in ';
+						frm.set_df_property('alloy_obtained', 'label', alloy_label + frm.doc.uom_of_gold_to_be_obtained)
 						frm.set_df_property('gold_obtained', 'label',
 						'Gold obtained from '+frm.doc.gold_in_hand+' '
 						+frm.doc.uom_of_gold_in_hand +' of '+frm.doc.purity_percentage_in_hand+'% purity '+
 						' to '+frm.doc.purity_percentage_to_be_obtained+ '% purity in '+frm.doc.uom_of_gold_to_be_obtained)
 						frm.set_value('gold_obtained', r.message.gold_weight)
-						frm.set_value('alloy_obtained', r.message.alloy_weight)
+						frm.set_value('alloy_obtained', Math.abs(r.message.alloy_weight))
 					} else {
 						clear_values(frm)
 					}

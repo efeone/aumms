@@ -10,6 +10,7 @@ from erpnext.stock.get_item_details import get_bin_details
 from aumms.aumms.utils import (
 	cancel_metal_ledger_entries,
 	get_metal_balance_qty,
+	get_metal_qty,
 	repost_metal_ledger_balance,
 )
 
@@ -22,6 +23,7 @@ class RawMaterialBundle(Document):
 	def validate(self):
 		self.validate_smith()
 		self.set_row_warehouses()
+		self.set_available_stock()
 		self.set_raw_material_available()
 
 	def after_insert(self):
@@ -45,6 +47,23 @@ class RawMaterialBundle(Document):
 			'posting_time': self.posting_time
 		})
 		self.create_metal_ledger_entries()
+
+	def before_cancel(self):
+		self.validate_manufacturing_request_not_submitted()
+
+	def validate_manufacturing_request_not_submitted(self):
+		"""
+			method to stop the materials being sent back after the piece is made from them
+
+			Submitting the request consumes the materials into the finished piece, so the
+			request is cancelled first, then its job cards and then the bundles.
+		"""
+		if self.manufacturing_request and frappe.db.get_value('Manufacturing Request', self.manufacturing_request, 'docstatus') == 1:
+			frappe.throw(
+				_('Cancel {0} before this bundle is cancelled, its materials are already used in the piece.').format(
+					get_link_to_form('Manufacturing Request', self.manufacturing_request)
+				)
+			)
 
 	def on_cancel(self):
 		self.update_stage_bundle_flags()
@@ -82,6 +101,18 @@ class RawMaterialBundle(Document):
 		for item in self.items:
 			if not item.warehouse:
 				item.warehouse = self.source_warehouse
+
+	def set_available_stock(self):
+		"""
+			method to read what each row's warehouse holds off the stock, on the server
+
+			The stock check decides whether the bundle can be submitted, so it must not rest on
+			a figure sent from the browser.
+		"""
+		for item in self.items:
+			available = get_stock_details(item.item, item.warehouse)
+			item.available_quantity = available['available_quantity']
+			item.available_weight = available['available_weight']
 
 	def set_raw_material_available(self):
 		"""
@@ -244,7 +275,11 @@ class RawMaterialBundle(Document):
 					)
 				)
 
-			metal_qty = flt(item.required_weight)
+			# the weight is worked out from the quantity when it is not given, the stock moved
+			# by the quantity either way
+			metal_qty = flt(item.required_weight) or get_metal_qty(
+				aumms_item_doc, frappe._dict(stock_qty = item.required_quantity)
+			)[0]
 			balance_qty = get_metal_balance_qty(
 				aumms_item_doc.item_type, aumms_item_doc.purity, weight_uom,
 				self.posting_date, self.posting_time
@@ -329,6 +364,11 @@ def get_available_stock(item, warehouse):
 		A raw material stocked by weight needs no conversion. One stocked by the piece
 		carries its metal weight on the item master, so the pieces are multiplied by it.
 	"""
+	frappe.has_permission('Raw Material Bundle', 'read', throw=True)
+	return get_stock_details(item, warehouse)
+
+
+def get_stock_details(item, warehouse):
 	if not item or not warehouse:
 		return {'available_quantity': 0, 'available_weight': 0}
 
@@ -348,13 +388,20 @@ def get_available_stock(item, warehouse):
 
 @frappe.whitelist()
 def create_raw_material_request(docname):
+    # the requests are inserted with ignore_permissions, so the rights are checked here
+    frappe.has_permission("Raw Material Bundle", "read", docname, throw=True)
+    frappe.has_permission("Raw Material Request", "create", throw=True)
     raw_material_bundle = frappe.get_doc("Raw Material Bundle", docname)
     uom = frappe.get_single("AuMMS Settings").get("metal_ledger_uom")
     raw_material_request_count = 0
     for raw_material in raw_material_bundle.items:
+        # only what is short is requested, a row with enough in stock needs nothing
+        if flt(raw_material.required_quantity) - flt(raw_material.available_quantity) <= 0:
+            continue
         raw_material_request_exists = frappe.db.exists('Raw Material Request', {
             'manufacturing_request': raw_material_bundle.manufacturing_request,
-            'item': raw_material.item
+            'item': raw_material.item,
+            'docstatus': ['<', 2]
         })
         if not raw_material_request_exists:
             new_raw_material_request = frappe.new_doc('Raw Material Request')
@@ -382,5 +429,6 @@ def create_raw_material_request(docname):
             raw_material_request_count += 1
 
         else:
-            frappe.throw(_("Raw Material Request already exists for item {0}").format(raw_material.item))
+            # a row already requested is left as it is, the other short rows are still requested
+            frappe.msgprint(_("Raw Material Request already exists for item {0}").format(raw_material.item), alert=True)
     frappe.msgprint(f"{raw_material_request_count} Raw Material Request Created.", indicator="green", alert=True)

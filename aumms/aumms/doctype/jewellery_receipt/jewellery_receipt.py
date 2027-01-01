@@ -1,6 +1,9 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
+
+from erpnext.stock.doctype.item.item import get_uom_conv_factor
 
 class JewelleryReceipt(Document):
 
@@ -174,6 +177,10 @@ class JewelleryReceipt(Document):
 		purchase_receipt.supplier = self.supplier
 		purchase_receipt.keep_metal_ledger = 1
 		purchase_receipt.company = self.company
+		# the goods are received on the receipt date, so stock and accounts are posted on it
+		if self.date:
+			purchase_receipt.set_posting_time = 1
+			purchase_receipt.posting_date = self.date
 
 		for item_detail in self.get("item_details"):
 			purchase_receipt.append('items', {
@@ -199,6 +206,7 @@ class JewelleryReceipt(Document):
 	@frappe.whitelist()
 	def calculate_item_details(self):
 		for item_detail in self.get("item_details"):
+			self.set_stone_weight_and_charge(item_detail)
 			board_rate = self.board_rate or 0
 			stone_charge = item_detail.stone_charge or 0
 			gold_weight = item_detail.gold_weight or 0
@@ -209,5 +217,29 @@ class JewelleryReceipt(Document):
 			else:
 				item_detail.amount_without_making_charge = gold_weight * board_rate
 
-			item_detail.making_charge = item_detail.amount_without_making_charge * (making_chargein_percentage / 100)
+			# making charge is on the gold, the stones are charged on their own
+			item_detail.making_charge = (gold_weight * board_rate) * (making_chargein_percentage / 100)
 			item_detail.amount = item_detail.amount_without_making_charge + item_detail.making_charge
+
+	def set_stone_weight_and_charge(self, item_detail):
+		'''
+			Method to total the stones of an item on the server, so a removed stone or a row
+			saved by import or API gives the same weight and charge as the form
+
+			A stone is weighed in its own uom, often carat, so it is converted to the uom of
+			the gold weight before it is added to it.
+		'''
+		stone_weight = 0
+		stone_charge = 0
+		if item_detail.has_stone:
+			for stone in self.get("item_wise_stone_details"):
+				if str(stone.reference) != str(item_detail.idx):
+					continue
+				conversion_factor = 1
+				if stone.uom and item_detail.uom and stone.uom != item_detail.uom:
+					conversion_factor = flt(get_uom_conv_factor(stone.uom, item_detail.uom)) or 1
+				stone_weight += flt(stone.stone_weight) * conversion_factor
+				stone_charge += flt(stone.rate) * flt(stone.stone_weight)
+		item_detail.stone_weight_gold_weight_uom = stone_weight
+		item_detail.stone_charge = stone_charge
+		item_detail.net_weight = flt(item_detail.gold_weight) + stone_weight

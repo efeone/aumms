@@ -6,7 +6,8 @@ import json
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import flt, getdate
+from erpnext.stock.doctype.item.item import get_uom_conv_factor
 from aumms.aumms.doc_events.item import create_qr
 from frappe.utils import strip
 
@@ -96,20 +97,36 @@ class AuMMSItem(Document):
 
     def validate_gross_wt_stone_wt_and_charge(self):
         """Method to validate AuMMS Item calculate missing wrt to Item Name"""
-        if self.has_stone and (not self.stone_weight or self.stone_charge):
+        for fieldname in ("gold_weight", "stone_weight", "weight_per_unit"):
+            if flt(self.get(fieldname)) < 0:
+                frappe.throw(_("{0} cannot be negative.").format(self.meta.get_label(fieldname)))
+        for row in self.stone_details:
+            if flt(row.stone_weight) < 0:
+                frappe.throw(_("Row {0}: Stone Weight cannot be negative.").format(row.idx))
+
+        # totals are worked out on every save, so an import or an API edit keeps them right
+        stone_weight_in_weight_uom = flt(self.stone_weight)
+        if self.has_stone and self.stone_details:
             stone_charge = 0
             stone_weight = 0
+            stone_weight_in_weight_uom = 0
             for item in self.stone_details:
-                stone_charge = +stone_charge + item.stone_charge
-                stone_weight = +stone_weight + item.stone_weight
+                stone_charge = +stone_charge + flt(item.stone_charge)
+                stone_weight = +stone_weight + flt(item.stone_weight)
+                stone_weight_in_weight_uom += flt(item.stone_weight) * self.get_stone_conversion_factor(item.item_name)
             self.stone_weight = stone_weight
             self.stone_charge = stone_charge
 
-        if not self.weight_per_unit:
-            if self.has_stone and self.gold_weight and self.stone_weight:
-                self.weight_per_unit = self.gold_weight + self.stone_weight
-            elif not self.has_stone and self.gold_weight:
-                self.weight_per_unit = self.gold_weight
+        if self.gold_weight:
+            # a stone weighed in carat is turned to the gold weight uom before it is added
+            self.weight_per_unit = flt(self.gold_weight) + (stone_weight_in_weight_uom if self.has_stone else 0)
+
+    def get_stone_conversion_factor(self, stone_item):
+        """Method to get the factor that turns a stone's weight into the weight uom of this item"""
+        stone_uom = stone_item and frappe.db.get_value("AuMMS Item", stone_item, "weight_uom")
+        if not stone_uom or not self.weight_uom or stone_uom == self.weight_uom:
+            return 1
+        return flt(get_uom_conv_factor(stone_uom, self.weight_uom)) or 1
 
     def validate_item_code(self):
         """Method to validate AuMMS Item Code wrt to Item Code"""

@@ -106,7 +106,14 @@ def update_uoms_table(doc, method=None):
         method to update uoms table on update of item doc
         args:
             doc: item doc
+
+        Runs before the item is saved, so the rows added are saved with it. Only a purity
+        item is weighed in the purity uoms, and only a uom that converts to the stock uom
+        can be added.
     """
+    if not doc.is_purity_item:
+        return
+
     # get list of existing uom
     existing_uoms = get_existing_uoms(doc.uoms)
     # get purity uoms to append
@@ -123,6 +130,9 @@ def update_uoms_table(doc, method=None):
             # if appending uom is equal to stock uom consider conversion factor as 1
             if uom.name == doc.stock_uom:
                  conversion_factor = 1
+
+            if not conversion_factor:
+                continue
 
             # append uoms table
             doc.append('uoms', {

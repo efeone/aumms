@@ -211,8 +211,9 @@ frappe.ui.form.on("Jewellery Item Receipt", {
   making_chargein_percentage: function (frm, cdt, cdn) {
     let d = locals[cdt][cdn];
     if (d.amount_without_making_charge && d.making_chargein_percentage) {
+      // making charge is on the gold, the stones are charged on their own
       let making_charge =
-        d.amount_without_making_charge * (d.making_chargein_percentage / 100);
+        d.gold_weight * frm.doc.board_rate * (d.making_chargein_percentage / 100);
       frappe.model.set_value(cdt, cdn, "making_charge", making_charge);
     }
   },

@@ -59,7 +59,7 @@
    "fieldname": "jewellery_order",
    "fieldtype": "Link",
    "label": "Jewellery Order",
-   "mandatory_depends_on": "eval:doc.request_form ==\"Jewellery Order\"",
+   "mandatory_depends_on": "eval:doc.request_from ==\"Jewellery Order\"",
    "options": "Jewellery Order",
    "search_index": 1
   },
@@ -313,7 +313,7 @@
    "link_fieldname": "manufacturing_request"
   }
  ],
- "modified": "2026-12-30 12:52:23.000000",
+ "modified": "2027-01-01 09:47:46.705984",
  "modified_by": "Administrator",
  "module": "AuMMS Manufacturing",
  "name": "Manufacturing Request",
