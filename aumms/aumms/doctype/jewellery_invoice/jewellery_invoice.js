@@ -207,7 +207,7 @@ function add_scanned_item(frm, d, scanned) {
     }
 
     // ---------------------------------------------------------
-    // If same item already exists, increase qty
+    // Each piece is unique, scanning it again must not add it twice
     // ---------------------------------------------------------
 
     const existing = (frm.doc.items || []).find(
@@ -215,17 +215,11 @@ function add_scanned_item(frm, d, scanned) {
     );
 
     if (existing) {
-        frappe.model.set_value(
-            existing.doctype,
-            existing.name,
-            "qty",
-            (existing.qty || 0) + 1
-        );
         frappe.show_alert({
-            message: __("Qty updated for {0}", [
+            message: __("{0} is already added", [
                 d.item_code
             ]),
-            indicator: "green"
+            indicator: "orange"
         });
 
         return;
