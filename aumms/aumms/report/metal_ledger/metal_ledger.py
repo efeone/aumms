@@ -199,7 +199,7 @@ def get_data(filters, movements=None):
 			entry.party_type,
 			entry.party,
 			entry.item_type,
-			entry.purity or "22k", # CHANGE THIS!
+			entry.purity,
 			filters.uom if movements else entry.stock_uom,
 			in_qty,
 			out_qty,
@@ -275,9 +275,12 @@ def get_balance_filters(filters):
 		# smith takes metal without an account of their own, so it is matched by name.
 		if filters.common_party and filters.party_type in ("Customer", "Supplier"):
 
-			# get party link of this party
-			party_link = get_party_link_if_exist(filters.party_type, filters.party)
-			conditions["party_link"] = party_link
+			# get party link of this party, a party without one is read on its own
+			party_link = get_party_link_if_exist(filters.party_type, filters.party, throw=False)
+			if party_link:
+				conditions["party_link"] = party_link
+			else:
+				conditions["party"] = filters.party
 
 		else:
 			# update condition with party
@@ -440,15 +443,12 @@ def get_purity_percentage(purity):
 def get_purity_converted_qty(ledger_purity, in_qty, out_qty, filter_purity):
 	if ledger_purity == filter_purity:
 		return in_qty, out_qty
-	ledger_purity_percentage = frappe.db.get_value(
-		"Purity", ledger_purity, "purity_percentage"
-	)
-	filter_purity_percentage = frappe.db.get_value(
-		"Purity", filter_purity, "purity_percentage"
-	)
+	# a purity without its percentage is reported, not read as some other purity
+	if not ledger_purity:
+		frappe.throw(_("Some Metal Ledger Entries have no Purity, so they cannot be shown in {0}.").format(filter_purity))
+	ledger_purity_percentage = get_purity_percentage(ledger_purity)
+	filter_purity_percentage = get_purity_percentage(filter_purity)
 	purity_converted_in_qty = 0
-	if not ledger_purity_percentage:
-		ledger_purity_percentage = 91.67 # CHANGE THIS!
 	if in_qty:
 		purity_converted_in_qty = (
 			in_qty * ledger_purity_percentage

@@ -200,7 +200,7 @@ let approve_design_analysis = function(frm) {
                 const item_code = frm.doc.item_code;
                 const item_group = frm.doc.item_group;
                 const purity = frm.doc.purity;
-                const customer_expected_weight = frm.doc.customer_expected_weight;
+                const weight = frm.doc.approver_weight || frm.doc.expected_weight;
 
                 frappe.call({
                     method: 'aumms.aumms.doctype.design_analysis.design_analysis.create_aumms_item_from_design_analysis',
@@ -208,7 +208,8 @@ let approve_design_analysis = function(frm) {
                         item: item_code,
                         item_group: item_group,
                         purity: purity,
-                        customer_expected_weight: customer_expected_weight,
+                        weight: weight,
+                        gold_weight: frm.doc.gold_weight,
                     },
                     callback: (r) => {
                         if (r.message) {
@@ -335,9 +336,9 @@ function update_total_weight(frm) {
     var gold_weight = 0;
     var calculated_stone_weight = 0;
     frm.doc.verified_item.forEach(function (child) {
-        gold_weight += child.total_gold_wt;
-        expected_weight += child.total_net_wt;
-        calculated_stone_weight += child.total_stone_wt;
+        gold_weight += flt(child.total_gold_wt);
+        expected_weight += flt(child.total_net_wt);
+        calculated_stone_weight += flt(child.total_stone_wt);
     })
     frm.set_value('gold_weight', gold_weight);
     frm.set_value('expected_weight', expected_weight);

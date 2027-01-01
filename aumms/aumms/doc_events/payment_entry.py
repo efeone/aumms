@@ -19,8 +19,9 @@ def update_linked_jewellery_invoice(doc):
     frappe.get_doc('Jewellery Invoice', jewellery_invoice).update_settlement()
 
 def resolve_from_references(doc):
-    ''' Method to find the Jewellery Invoice behind the Sales Order or Sales Invoice referenced '''
-    reference_fields = { 'Sales Invoice': 'sales_invoice', 'Sales Order': 'sales_order' }
+    ''' Method to find the Jewellery Invoice behind the Sales Order, Sales Invoice or Purchase Invoice referenced '''
+    # the old gold is paid to the customer against the Purchase Invoice the invoice made
+    reference_fields = { 'Sales Invoice': 'sales_invoice', 'Sales Order': 'sales_order', 'Purchase Invoice': 'purchase_invoice' }
     for row in doc.get('references') or []:
         reference_field = reference_fields.get(row.reference_doctype)
         if reference_field and row.reference_name:

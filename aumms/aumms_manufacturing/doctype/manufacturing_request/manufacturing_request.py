@@ -22,7 +22,24 @@ class ManufacturingRequest(Document):
 			self.title = f"{self.purity}  {self.expected_weight} {self.uom}  {self.type}"
 
 	def before_insert(self):
+		if self.amended_from:
+			self.reset_amended_copy()
 		self.update_manufacturing_stages()
+
+	def reset_amended_copy(self):
+		'''
+			method to start an amended copy over
+
+			The copy keeps the stages and smiths of the cancelled request, but none of the
+			work done on it, which was undone with the cancel.
+		'''
+		for fieldname in ('manufacture_stock_entry', 'buy_back_stock_entry', 'jewellery_invoice', 'product'):
+			self.set(fieldname, None)
+		self.finished = 0
+		for stage in self.manufacturing_stages:
+			for fieldname in ('completed', 'job_card_created', 'raw_material_bundle_created', 'raw_material_available', 'previous_stage_completed', 'previous_stage_weight'):
+				stage.set(fieldname, 0)
+			stage.previous_stage_product = None
 
 	def validate(self):
 		# the document is not written yet, so the status is set on it rather than db_set
@@ -32,11 +49,15 @@ class ManufacturingRequest(Document):
 		self.validate_stage_documents()
 		self.send_notification_to_owner()
 
+	def before_cancel(self):
+		# the bundles and job cards point at the request and stay submitted through its
+		# cancel, the request undoing the stock they fed. They are cancelled after it.
+		self.ignore_linked_doctypes = ('Raw Material Bundle', 'Jewellery Job Card', 'Metal Ledger Entry')
+
 	def on_update_after_submit(self):
 		self.mark_as_finished()
 
 	def on_submit(self):
-		self.mark_as_finished_in_jewellery_order()
 		self.manufacturing_request_finished(finished = 1)
 		self.manufacture_finished_good()
 		self.set_status()
@@ -276,6 +297,9 @@ class ManufacturingRequest(Document):
 			back in as the finished piece, so the ledger is written inbound against the same
 			smith and the balance closes.
 		"""
+		# the Stock Entry is made with ignore_permissions, so only those who run the
+		# manufacturing, and not everyone who can read the request, may move the piece
+		frappe.has_permission('Manufacturing Request', 'submit', throw=True)
 		if self.buy_back_stock_entry:
 			frappe.throw(
 				_('Finished goods are already bought back on {0}.').format(
@@ -352,6 +376,8 @@ class ManufacturingRequest(Document):
 			of the sales chain, and the making charge, the discount and the taxes are the
 			shop's to settle with the customer before that.
 		"""
+		# the invoice is made with ignore_permissions, so the right to make one is checked here
+		frappe.has_permission('Jewellery Invoice', 'create', throw=True)
 		if self.jewellery_invoice and frappe.db.get_value('Jewellery Invoice', self.jewellery_invoice, 'docstatus') != 2:
 			frappe.throw(
 				_('{0} is already invoiced by {1}.').format(
@@ -397,6 +423,9 @@ class ManufacturingRequest(Document):
 				'stone_weight': stone.stone_weight,
 				'stone_charge': stone.stone_charge
 			})
+		# the invoice is a draft for the shop to finish with the customer, so a field a site
+		# has made mandatory, a branch say, is asked for when it is submitted and not here
+		invoice.flags.ignore_mandatory = True
 		invoice.insert(ignore_permissions = True)
 		set_invoice_weight_and_amount(invoice)
 
@@ -552,13 +581,19 @@ class ManufacturingRequest(Document):
 				)
 
 	def update_manufacturing_stages(self):
-		if self.category:
+		# an amended copy already has its stages
+		if self.category and not self.manufacturing_stages:
 			category_doc = frappe.get_doc('Item Category', self.category)
+			# stages are optional on a category, a shop that only sells keeps none
+			if not category_doc.stages:
+				frappe.throw(_('Set Manufacturing Stages on Item Category {0} before it is manufactured.').format(
+					get_link_to_form('Item Category', self.category)))
 			for stage in category_doc.stages:
 				self.append('manufacturing_stages', {
 					'manufacturing_stage': stage.stage,
 					'expected_execution_time': stage.required_time,
-					'workstation': stage.default_workstation
+					'workstation': stage.default_workstation,
+					'is_raw_material_from_previous_stage_only': stage.is_raw_material_from_previous_stage
 				})
 
 	def send_notification_to_owner(self):
@@ -587,6 +622,17 @@ class ManufacturingRequest(Document):
 			moves on, the status being read off the request rather than set by hand.
 		"""
 		self.db_set('status', self.get_status())
+		self.update_jewellery_order_progress()
+
+	def update_jewellery_order_progress(self):
+		"""
+			method to carry the request's progress up to the order it was raised for
+
+			The Jewellery Order and the Customer Jewellery Order above it read how far they
+			have got off their requests, so they are worked out again each time a request moves.
+		"""
+		if self.jewellery_order and frappe.db.exists('Jewellery Order', self.jewellery_order):
+			frappe.get_doc('Jewellery Order', self.jewellery_order).update_progress()
 
 	def get_status(self):
 		"""
@@ -609,14 +655,14 @@ class ManufacturingRequest(Document):
 	def is_invoiced(self):
 		"""
 			method to say whether the piece is billed to the customer
-			output: True if an invoice stands against the request
+			output: True if a submitted invoice stands against the request
 
-			The invoice is left in draft to be settled with the customer, so a draft one
-			counts as billed. A cancelled one does not, the request being invoiced again.
+			The invoice is left in draft to be settled with the customer, and the piece is
+			billed only once it is submitted. A cancelled one does not count either.
 		"""
 		if not self.jewellery_invoice:
 			return False
-		return frappe.db.get_value('Jewellery Invoice', self.jewellery_invoice, 'docstatus') != 2
+		return frappe.db.get_value('Jewellery Invoice', self.jewellery_invoice, 'docstatus') == 1
 
 	def is_finished(self):
 		"""
@@ -643,32 +689,15 @@ class ManufacturingRequest(Document):
 			for stage in self.manufacturing_stages
 		)
 
-	def mark_as_finished_in_jewellery_order(self):
-		if frappe.db.exists('Jewellery Order', self.jewellery_order):
-			jewellery_order_doc = frappe.get_doc('Jewellery Order', self.jewellery_order)
-			if self.docstatus == 1:
-				linked_manufacturing_requests = frappe.get_all(
-					'Manufacturing Request',
-					filters={'jewellery_order': self.jewellery_order},
-					fields=['name', 'docstatus']
-				)
-				all_submitted = all(mr['docstatus'] == 1 for mr in linked_manufacturing_requests)
-				if all_submitted:
-					frappe.db.set_value('Jewellery Order', self.jewellery_order, 'finished', 1)
-					frappe.db.commit()
-				else:
-					frappe.msgprint("Not all Manufacturing Requests are submitted yet.")
-
 	def manufacturing_request_finished(self, finished):
-		if frappe.db.exists('Jewellery Order', self.jewellery_order):
-			jewellery_order = frappe.get_doc('Jewellery Order', self.jewellery_order)
-			if jewellery_order:
-				updated = False
-				for item in jewellery_order.jewellery_order_items:
-					if item.weight == self.expected_weight:
-						item.manufacturing_request_finished = finished
-						frappe.db.set_value('Jewellery Order Item', item.name, 'manufacturing_request_finished', finished)
-						break
+		"""
+			method to flag the order row this request makes as made, or as not made again
+
+			The request carries the name of the row it was raised for, so two rows of the
+			same weight are never taken for one another.
+		"""
+		if self.jewellery_order_item and frappe.db.exists('Jewellery Order Item', self.jewellery_order_item):
+			frappe.db.set_value('Jewellery Order Item', self.jewellery_order_item, 'manufacturing_request_finished', finished)
 
 	@frappe.whitelist()
 	def update_previous_stage(self, idx):
@@ -692,18 +721,26 @@ class ManufacturingRequest(Document):
 
 	@frappe.whitelist()
 	def create_jewellery_job_card(self, stage_row_id):
+		# the job card is saved with ignore_permissions, so the right to make one is checked here
+		frappe.has_permission('Jewellery Job Card', 'create', throw=True)
 		first_stage, last_stage = False, False
 		if self.manufacturing_stages:
 			first_stage = self.manufacturing_stages[0].name
 			last_stage = self.manufacturing_stages[-1].name
 		stage = frappe.get_doc('Manufacturing Request Stage', stage_row_id)
+		# a cancelled job card is done with, the stage can be given a new one
 		jewellery_job_card_exists = frappe.db.exists('Jewellery Job Card', {
 			'manufacturing_request': self.name,
-			'manufacturing_stage': stage.manufacturing_stage
+			'manufacturing_stage': stage.manufacturing_stage,
+			'docstatus': ['<', 2]
 		})
 
 		if not jewellery_job_card_exists:
-			smith_email = frappe.db.get_value('Employee', stage.smith, 'user_id')
+			# the stage holds the Smith, whose user is on the Employee record or the Smith itself
+			smith = frappe.db.get_value('Smith', stage.smith, ['employee', 'email'], as_dict=1) or frappe._dict()
+			smith_email = (smith.employee and frappe.db.get_value('Employee', smith.employee, 'user_id')) or smith.email
+			if smith_email and not frappe.db.exists('User', smith_email):
+				smith_email = None
 			new_jewellery_job_card = frappe.new_doc('Jewellery Job Card')
 			new_jewellery_job_card.manufacturing_request = self.name
 			new_jewellery_job_card.smith = stage.smith
@@ -731,7 +768,6 @@ class ManufacturingRequest(Document):
 				new_jewellery_job_card.is_last_stage = 1
 			new_jewellery_job_card.flags.ignore_mandatory = True
 			new_jewellery_job_card.save(ignore_permissions=True)
-			frappe.db.set_value('Jewellery Job Card', self.manufacturing_request, 'product',self.product)
 			frappe.db.set_value(stage.doctype, stage.name, 'job_card_created', 1)
 			# the row this request holds is the one the status is read off, and the value was
 			# written to the stage row on its own
@@ -801,6 +837,8 @@ def get_smith_payable(manufacturing_request, smith):
 			if row.start_time and row.end_time:
 				hours += time_diff_in_hours(row.end_time, row.start_time)
 
+	# the smith's rate and hours are for those who settle the smith
+	frappe.has_permission('Smith Settlement', 'create', throw=True)
 	hourly_rate = flt(frappe.db.get_value('Smith', smith, 'hourly_rate'))
 	return {
 		'hours': hours,

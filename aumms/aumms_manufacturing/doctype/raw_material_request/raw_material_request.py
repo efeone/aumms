@@ -4,12 +4,15 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
 
 
 class RawMaterialRequest(Document):
 
     @frappe.whitelist()
     def create_manufacturing_request(self):
+        # the request is inserted with ignore_permissions, so the right to make one is checked here
+        frappe.has_permission('Manufacturing Request', 'create', throw=True)
         manufacturing_request_exists = frappe.db.exists('Manufacturing Request', {'raw_material_request': self.name})
         for item in self.raw_material_details:
             if not manufacturing_request_exists:
@@ -32,6 +35,8 @@ class RawMaterialRequest(Document):
 
     @frappe.whitelist()
     def create_purchase_order(self):
+        # the order is inserted with ignore_permissions, so the right to make one is checked here
+        frappe.has_permission('Purchase Order', 'create', throw=True)
         purchase_order = frappe.new_doc('Purchase Order')
         purchase_order.supplier = self.supplier
         for item in self.raw_material_details:
@@ -40,7 +45,8 @@ class RawMaterialRequest(Document):
                 'item_name': item.item,
                 'schedule_date': self.required_date,
                 'uom' : self.uom,
-                'qty' :self.required_quantity,
+                # each row is ordered for what it is short of, not the header quantity
+                'qty' : flt(item.required_quantity) - flt(item.available_quantity) if flt(item.required_quantity) > flt(item.available_quantity) else self.required_quantity,
 
             })
         purchase_order.insert(ignore_permissions=True)

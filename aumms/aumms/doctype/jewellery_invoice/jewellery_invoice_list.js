@@ -14,7 +14,10 @@ frappe.listview_settings['Jewellery Invoice'] ={
       "Unpaid": "red",
       "Paid": "green",
       "Partly Paid": "blue",
-      "Overdue": "red"
+      "Overdue": "red",
+      "To Pay": "orange",
+      "Partly Refunded": "blue",
+      "Refunded": "green"
     };
 		return [__(doc.status), status_colors[doc.status], "status,=,"+doc.status];
 	},

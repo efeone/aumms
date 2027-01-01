@@ -8,12 +8,16 @@ frappe.ui.form.on("Manufacturing Request", {
 		make_connections_read_only(frm);
 	},
 	onload: function(frm) {
+		// an amended copy must not point at the stock entries and invoice of the cancelled request
+		if (frm.is_new() && frm.doc.amended_from) {
+			['manufacture_stock_entry', 'buy_back_stock_entry', 'jewellery_invoice'].forEach((fieldname) => {
+				if (frm.doc[fieldname]) frm.set_value(fieldname, null);
+			});
+		}
 		hide_add_row_button(frm);
 	},
 	refresh: function(frm) {
-		if(!frm.is_new){
-			hide_add_row_button(frm);
-		}
+		hide_add_row_button(frm);
 		marked_as_previous_stage_completed(frm)
 		if(!frm.doc.product)
 		{
@@ -129,23 +133,31 @@ function add_smith_buttons(frm) {
 	}
 }
 
-/* A request is settled with its smith once, so the button that raises the settlement stands
-   only until one exists, draft or submitted, and gives way to a link to the one that does. */
+/* Each smith who worked a stage is settled once, so the button that raises a settlement stands
+   while a stage smith is left unsettled, and each settlement made is linked. */
 function add_settlement_button(frm, last_stage) {
-	frappe.db.get_value('Smith Settlement', {
-		'manufacturing_request': frm.doc.name,
-		'docstatus': ['<', 2]
-	}, 'name').then(r => {
-		let settlement = r.message && r.message.name;
-		if (settlement) {
-			frm.add_custom_button(__('Smith Settlement'), () => {
-				frappe.set_route('Form', 'Smith Settlement', settlement);
+	frappe.db.get_list('Smith Settlement', {
+		filters: {
+			'manufacturing_request': frm.doc.name,
+			'docstatus': ['<', 2]
+		},
+		fields: ['name', 'smith']
+	}).then(settlements => {
+		let settled = (settlements || []).map(row => row.smith);
+		(settlements || []).forEach(row => {
+			let label = settlements.length > 1 ? __('Smith Settlement ({0})', [row.smith]) : __('Smith Settlement');
+			frm.add_custom_button(label, () => {
+				frappe.set_route('Form', 'Smith Settlement', row.name);
 			}, __('View'));
+		});
+		let unsettled = [...new Set((frm.doc.manufacturing_stages || []).map(stage => stage.smith))]
+			.filter(smith => smith && !settled.includes(smith));
+		if (!unsettled.length) {
 			return;
 		}
 		frm.add_custom_button(__('Settle Smith Payment'), () => {
 			frappe.new_doc('Smith Settlement', {
-				'smith': last_stage.smith,
+				'smith': unsettled.includes(last_stage.smith) ? last_stage.smith : unsettled[0],
 				'manufacturing_request': frm.doc.name,
 				'company': frm.doc.company
 			});
@@ -183,6 +195,8 @@ function marked_as_previous_stage_completed(frm) {
 }
 
 function hide_add_row_button(frm) {
+		//The stages come from the Item Category, they are not added by hand
+		frm.set_df_property('manufacturing_stages', 'cannot_add_rows', true);
 		if (frm.doc.manufacturing_stages && frm.fields_dict.manufacturing_stages.grid) {
 				setTimeout(() => {
 						frm.fields_dict.manufacturing_stages.grid.wrapper.find('.grid-add-row').hide();

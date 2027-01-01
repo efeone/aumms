@@ -33,7 +33,9 @@ class Smith(Document):
 			new_warehouse.parent_warehouse = get_all_smith_warehouse()
 			new_warehouse.save(ignore_permissions=True)
 			self.warehouse = new_warehouse.name
-			frappe.db.set_value("Employee", self.employee, "custom_warehouse", new_warehouse.name)
+			# an External smith is a Supplier and has no Employee to hold the warehouse
+			if self.employee:
+				frappe.db.set_value("Employee", self.employee, "custom_warehouse", new_warehouse.name)
 
 def get_all_smith_warehouse():
 	all_smith_warehouse = frappe.db.exists("Warehouse", {'name':['like','%all Smith%'], 'is_group':1})

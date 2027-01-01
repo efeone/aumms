@@ -79,6 +79,8 @@ def get_data(filters):
                  COUNT(*) AS item_group_count
              FROM
                  `tabAuMMS Item`
+             WHERE
+                 disabled = 0
              GROUP BY
                  item_group) AS grouped_items
         JOIN
@@ -87,21 +89,22 @@ def get_data(filters):
             grouped_items.item_group = ai.item_group
     """
 
-    combine_where = 0
+    # filter values are passed as query parameters, never put into the query text
+    # a sold piece is disabled and is no longer in the summary
+    conditions = ["ai.disabled = 0"]
+    values = {}
     if filters.get("item_code"):
-        query += " WHERE ai.item_code like '%{0}%'".format(filters.get("item_code"))
-        combine_where = 1
+        conditions.append("ai.item_code LIKE %(item_code)s")
+        values["item_code"] = "%{0}%".format(filters.get("item_code"))
 
     if filters.get("item_group"):
-        if combine_where:
-            query += " AND ai.item_group = '{0}'".format(filters.get("item_group"))
-        else:
-            query += " WHERE ai.item_group = '{0}'".format(filters.get("item_group"))
+        conditions.append("ai.item_group = %(item_group)s")
+        values["item_group"] = filters.get("item_group")
+
+    query += " WHERE " + " AND ".join(conditions)
 
     query += " GROUP BY ai.item_code"
-    # query += " ORDER BY ai.item_group, ai.item_code, item_counts.item_count;"
 
-    # Execute the query and fetch data
-    data = frappe.db.sql(query, as_dict=True)
+    data = frappe.db.sql(query, values, as_dict=True)
 
     return data

@@ -36,7 +36,6 @@ class AuMMSItemGroup(NestedSet):
 			item_group_doc.insert(ignore_permissions = True)
 			#Set Item Group link to AuMMS Item Group
 			frappe.db.set_value('AuMMS Item Group', self.name, 'item_group', item_group_doc.name)
-			frappe.db.commit()
 
 	def on_update(self):
 		''' Method to update created Item Group on changes of AuMMS Item Group '''
@@ -57,7 +56,6 @@ class AuMMSItemGroup(NestedSet):
 				if frappe.db.exists('Item Group', self.parent_aumms_item_group):
 					item_group_doc.parent_item_group = self.parent_aumms_item_group
 			item_group_doc.save(ignore_permissions = True)
-			frappe.db.commit()
 
 	def validate_item_group_name(self):
 		''' Method to validate AuMMS Item Group Name wrt to Item Group Name '''

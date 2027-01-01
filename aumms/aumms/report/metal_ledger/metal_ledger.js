@@ -82,7 +82,7 @@ frappe.query_reports['Metal Ledger'] = {
 			'get_query': function() {
 				return {
 					'filters': {
-						'name': ['in',['Sales Invoice', 'Purchase Receipt']]
+						'name': ['in',['Sales Invoice', 'Purchase Receipt', 'Purchase Invoice', 'Delivery Note', 'Stock Reconciliation', 'Stock Entry', 'Raw Material Bundle', 'Manufacturing Request', 'Smith Settlement']]
 					}
 				}
 			}
