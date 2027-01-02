@@ -1,6 +1,7 @@
 import frappe
 
 from aumms.aumms.doctype.jewellery_invoice.jewellery_invoice import set_items_disabled
+from aumms.aumms.doc_events.sales_invoice import sales_return_on_submit, sales_return_on_cancel
 
 
 def delivery_note_on_cancel(doc, method=None):

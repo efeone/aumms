@@ -171,18 +171,24 @@ doc_events = {
 	},
 	'Sales Invoice': {
 		'on_submit': [
-			  'aumms.aumms.utils.create_metal_ledger_entries'
+			  'aumms.aumms.utils.create_metal_ledger_entries',
+			  'aumms.aumms.doc_events.sales_invoice.sales_return_on_submit'
 		],
 		'on_cancel': [
 			'aumms.aumms.utils.cancel_metal_ledger_entries',
-			'aumms.aumms.doc_events.sales_invoice.sales_invoice_on_cancel'
+			'aumms.aumms.doc_events.sales_invoice.sales_invoice_on_cancel',
+			'aumms.aumms.doc_events.sales_invoice.sales_return_on_cancel'
 		]
 	},
 	'Delivery Note': {
-		'on_submit': 'aumms.aumms.utils.create_metal_ledger_entries',
+		'on_submit': [
+			'aumms.aumms.utils.create_metal_ledger_entries',
+			'aumms.aumms.doc_events.delivery_note.sales_return_on_submit'
+		],
 		'on_cancel': [
 			'aumms.aumms.utils.cancel_metal_ledger_entries',
-			'aumms.aumms.doc_events.delivery_note.delivery_note_on_cancel'
+			'aumms.aumms.doc_events.delivery_note.delivery_note_on_cancel',
+			'aumms.aumms.doc_events.delivery_note.sales_return_on_cancel'
 		]
 	},
 	'Stock Settings' : {
@@ -251,6 +257,11 @@ scheduler_events = {
 # override_whitelisted_methods = {
 #	"frappe.desk.doctype.event.event.get_events": "aumms.event.get_events"
 # }
+override_whitelisted_methods = {
+	# a sold piece has its Item disabled, which ERPNext would refuse on the return
+	'erpnext.accounts.doctype.sales_invoice.sales_invoice.make_sales_return': 'aumms.aumms.doc_events.sales_invoice.make_sales_invoice_return',
+	'erpnext.stock.doctype.delivery_note.delivery_note.make_sales_return': 'aumms.aumms.doc_events.sales_invoice.make_delivery_note_return'
+}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
