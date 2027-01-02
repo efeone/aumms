@@ -1,0 +1,285 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2027-01-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "customer",
+  "customer_name",
+  "mobile_no",
+  "column_break_customer",
+  "received_on",
+  "status",
+  "company",
+  "section_break_piece",
+  "item_description",
+  "purity",
+  "weight_received",
+  "column_break_piece",
+  "work_required",
+  "section_break_smith",
+  "smith",
+  "sent_on",
+  "expected_on",
+  "column_break_smith",
+  "returned_on",
+  "weight_returned",
+  "section_break_delivery",
+  "delivered_on",
+  "repair_charge",
+  "column_break_delivery",
+  "mode_of_payment",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "default": "REP-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "no_copy": 1,
+   "options": "REP-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "customer.customer_name",
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer Name",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "customer.mobile_no",
+   "fetch_if_empty": 1,
+   "fieldname": "mobile_no",
+   "fieldtype": "Data",
+   "label": "Mobile",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "column_break_customer",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Today",
+   "fieldname": "received_on",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Received On",
+   "reqd": 1
+  },
+  {
+   "default": "Received",
+   "description": "Set from the dates below",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Received\nWith Smith\nReady\nDelivered",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "remember_last_selected_value": 1
+  },
+  {
+   "fieldname": "section_break_piece",
+   "fieldtype": "Section Break",
+   "label": "Piece"
+  },
+  {
+   "fieldname": "item_description",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Piece",
+   "reqd": 1
+  },
+  {
+   "fieldname": "purity",
+   "fieldtype": "Link",
+   "label": "Purity",
+   "options": "Purity"
+  },
+  {
+   "fieldname": "weight_received",
+   "fieldtype": "Float",
+   "label": "Weight Received (g)",
+   "precision": "3"
+  },
+  {
+   "fieldname": "column_break_piece",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "work_required",
+   "fieldtype": "Small Text",
+   "label": "Work Required"
+  },
+  {
+   "fieldname": "section_break_smith",
+   "fieldtype": "Section Break",
+   "label": "Smith"
+  },
+  {
+   "fieldname": "smith",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Smith / Supplier",
+   "options": "Supplier"
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Date",
+   "label": "Sent On",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "expected_on",
+   "fieldtype": "Date",
+   "label": "Expected Back",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_smith",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "returned_on",
+   "fieldtype": "Date",
+   "label": "Returned On",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "weight_returned",
+   "fieldtype": "Float",
+   "label": "Weight Returned (g)",
+   "no_copy": 1,
+   "precision": "3"
+  },
+  {
+   "fieldname": "section_break_delivery",
+   "fieldtype": "Section Break",
+   "label": "Delivery"
+  },
+  {
+   "fieldname": "delivered_on",
+   "fieldtype": "Date",
+   "label": "Delivered On",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "repair_charge",
+   "fieldtype": "Currency",
+   "label": "Repair Charge",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_delivery",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Paid By",
+   "no_copy": 1,
+   "options": "Mode of Payment"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2027-01-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AuMMS",
+ "name": "Repair Order",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "AuMMS Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Officer",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales User",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "customer_name,item_description,status",
+ "show_title_field_in_link": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "item_description",
+ "track_changes": 1
+}
