@@ -1,5 +1,6 @@
 import frappe
 from frappe.model.document import Document
+from frappe.utils import cint, getdate, nowdate, nowtime
 
 class JewelleryReceipt(Document):
 
@@ -15,7 +16,7 @@ class JewelleryReceipt(Document):
 
 			if item_detail.has_stone:
 				for stone in self.item_wise_stone_details:
-					if stone.reference == item_detail.idx:
+					if cint(stone.reference) == item_detail.idx:
 						item_code_parts.append(stone.stone)
 
 			base_item_code = "-".join(item_code_parts)
@@ -77,7 +78,7 @@ class JewelleryReceipt(Document):
 			# Add only the relevant stone details based on the reference
 			if item_detail.has_stone:
 				for stone in self.item_wise_stone_details:
-					if stone.reference == item_detail.idx:
+					if cint(stone.reference) == item_detail.idx:
 						aumms_item.append("stone_details", {
 							"stone_weight": stone.stone_weight,
 							"stone_charge": stone.rate * stone.stone_weight,
@@ -93,6 +94,11 @@ class JewelleryReceipt(Document):
 		purchase_receipt.supplier = self.supplier
 		purchase_receipt.keep_metal_ledger = 1
 		purchase_receipt.company = self.company
+		# the stock and the accounts come in on the receipt's own date, not on the day it is submitted
+		if self.date and getdate(self.date) != getdate(nowdate()):
+			purchase_receipt.set_posting_time = 1
+			purchase_receipt.posting_date = self.date
+			purchase_receipt.posting_time = nowtime()
 
 		for item_detail in self.get("item_details"):
 			purchase_receipt.append('items', {

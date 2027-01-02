@@ -554,6 +554,10 @@ class ManufacturingRequest(Document):
 	def update_manufacturing_stages(self):
 		if self.category:
 			category_doc = frappe.get_doc('Item Category', self.category)
+			# a request with no stages could never be worked on, so it is refused here
+			if not category_doc.stages:
+				frappe.throw(_('Item Category {0} has no manufacturing stages. Add stages to it before raising a Manufacturing Request.').format(
+					frappe.bold(self.category)), title=_('No Manufacturing Stages'))
 			for stage in category_doc.stages:
 				self.append('manufacturing_stages', {
 					'manufacturing_stage': stage.stage,
