@@ -1,0 +1,227 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2027-01-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "verification_date",
+  "warehouse",
+  "column_break_main",
+  "verified_by",
+  "company",
+  "section_break_scan",
+  "scan_barcode",
+  "scanned_items",
+  "section_break_result",
+  "expected_count",
+  "scanned_count",
+  "column_break_result",
+  "missing_count",
+  "unexpected_count",
+  "section_break_missing",
+  "missing_items"
+ ],
+ "fields": [
+  {
+   "default": "STK-VER-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Series",
+   "no_copy": 1,
+   "options": "STK-VER-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "verification_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Counter / Warehouse",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "__user",
+   "fieldname": "verified_by",
+   "fieldtype": "Link",
+   "label": "Verified By",
+   "options": "User"
+  },
+  {
+   "fetch_from": "warehouse.company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_scan",
+   "fieldtype": "Section Break",
+   "label": "Scan"
+  },
+  {
+   "description": "Scan a tag barcode or its QR code",
+   "fieldname": "scan_barcode",
+   "fieldtype": "Data",
+   "label": "Scan Tag",
+   "options": "Barcode"
+  },
+  {
+   "fieldname": "scanned_items",
+   "fieldtype": "Table",
+   "label": "Scanned",
+   "options": "Stock Verification Scan"
+  },
+  {
+   "fieldname": "section_break_result",
+   "fieldtype": "Section Break",
+   "label": "Result"
+  },
+  {
+   "fieldname": "expected_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Expected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "scanned_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Scanned",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_result",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "missing_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Missing",
+   "read_only": 1
+  },
+  {
+   "fieldname": "unexpected_count",
+   "fieldtype": "Int",
+   "label": "Not Expected Here",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_missing",
+   "fieldtype": "Section Break",
+   "label": "Missing Pieces"
+  },
+  {
+   "fieldname": "missing_items",
+   "fieldtype": "Table",
+   "label": "Missing Pieces",
+   "options": "Stock Verification Missing",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2027-01-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AuMMS",
+ "name": "Stock Verification",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "AuMMS Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Officer",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "warehouse,verification_date",
+ "show_title_field_in_link": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "warehouse",
+ "track_changes": 1
+}

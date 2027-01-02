@@ -40,7 +40,9 @@
   "buyback_warehouse",
   "column_break_buyback_accounts",
   "buyback_payable_account",
-  "buyback_margin_account"
+  "buyback_margin_account",
+  "stock_verification_section",
+  "stock_verification_item_groups"
  ],
  "fields": [
   {
@@ -241,12 +243,24 @@
    "fieldtype": "Link",
    "options": "Account",
    "description": "Income or expense the difference on return to the supplier is booked to."
+  },
+  {
+   "fieldname": "stock_verification_section",
+   "fieldtype": "Section Break",
+   "label": "Stock Verification"
+  },
+  {
+   "fieldname": "stock_verification_item_groups",
+   "fieldtype": "Table MultiSelect",
+   "label": "Item Groups to Verify",
+   "options": "Stock Verification Item Group",
+   "description": "Item groups counted in a Stock Verification. Leave empty to count every AuMMS Item."
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 09:19:02.221596",
+ "modified": "2027-01-02 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AuMMS",
  "name": "AuMMS Settings",
