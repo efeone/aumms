@@ -191,6 +191,11 @@ doc_events = {
 			'aumms.aumms.doc_events.delivery_note.sales_return_on_cancel'
 		]
 	},
+	'Stock Entry': {
+		'validate': 'aumms.aumms.doc_events.stock_entry.stock_entry_validate',
+		'on_submit': 'aumms.aumms.doc_events.stock_entry.stock_entry_on_submit',
+		'on_cancel': 'aumms.aumms.doc_events.stock_entry.stock_entry_on_cancel'
+	},
 	'Stock Settings' : {
 		'validate': 'aumms.aumms.doc_events.stock_settings.disable_price_list_default'
 	},

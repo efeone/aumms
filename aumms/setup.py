@@ -24,6 +24,7 @@ def setup_aumms_defaults():
 		create_old_gold_aumms_item_group()
 		create_all_smith_warehouse()
 		create_department_for_smith()
+		create_jewellery_stock_entry_types()
 
 def enable_common_party_accounting():
 	"""
@@ -87,6 +88,13 @@ def create_department_for_smith():
 		department_doc.insert(ignore_permissions = True)
 		frappe.db.commit()
 
+def create_jewellery_stock_entry_types():
+	''' Method to create the Stock Entry Types for metal issues, approvals and supplier issues '''
+	from aumms.aumms.doc_events.stock_entry import JEWELLERY_STOCK_ENTRY_TYPES
+	for name, purpose in JEWELLERY_STOCK_ENTRY_TYPES.items():
+		if not frappe.db.exists('Stock Entry Type', name):
+			frappe.get_doc({'doctype': 'Stock Entry Type', 'name': name, 'purpose': purpose}).insert(ignore_permissions = True)
+
 
 def get_custom_fields():
 	'''
@@ -122,6 +130,7 @@ def get_custom_fields():
 		"Delivery Note Item": get_delivery_note_item_custom_fields(),
 		"Stock Reconciliation": get_stock_reconciliation_custom_fields(),
 		"Payment Entry": get_payment_entry_custom_fields(),
+		"Stock Entry": get_stock_entry_custom_fields(),
 	}
 
 def get_item_custom_fields():
@@ -576,3 +585,36 @@ def get_payment_entry_custom_fields():
 		},
 	]
 
+
+def get_stock_entry_custom_fields():
+	''' Custom fields added to Stock Entry, for the party a piece or metal goes out to '''
+	return [
+		{
+			"fieldname": "jewellery_customer",
+			"label": "Customer",
+			"fieldtype": "Link",
+			"options": "Customer",
+			"insert_after": "stock_entry_type",
+			"depends_on": "eval:['Approval Issue', 'Approval Receipt'].includes(doc.stock_entry_type)",
+			"mandatory_depends_on": "eval:['Approval Issue', 'Approval Receipt'].includes(doc.stock_entry_type)",
+			"search_index": 1,
+		},
+		{
+			"fieldname": "jewellery_supplier",
+			"label": "Supplier",
+			"fieldtype": "Link",
+			"options": "Supplier",
+			"insert_after": "jewellery_customer",
+			"depends_on": "eval:['Metal Issue', 'Supplier Issue', 'Supplier Receipt'].includes(doc.stock_entry_type)",
+			"mandatory_depends_on": "eval:['Metal Issue', 'Supplier Issue', 'Supplier Receipt'].includes(doc.stock_entry_type)",
+			"search_index": 1,
+		},
+		{
+			"fieldname": "due_back_date",
+			"label": "Due Back",
+			"fieldtype": "Date",
+			"insert_after": "jewellery_supplier",
+			"depends_on": "eval:['Approval Issue', 'Supplier Issue'].includes(doc.stock_entry_type)",
+			"mandatory_depends_on": "eval:['Approval Issue', 'Supplier Issue'].includes(doc.stock_entry_type)",
+		},
+	]
